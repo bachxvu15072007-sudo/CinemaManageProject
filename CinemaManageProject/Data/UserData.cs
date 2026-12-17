@@ -7,8 +7,6 @@ namespace CinemaManageProject.Data;
 
 public sealed record AdminUserRow
 {
-    private static readonly CultureInfo ViCulture = CultureInfo.GetCultureInfo("vi-VN");
-
     public int UserId { get; init; }
     public string Username { get; init; } = string.Empty;
     public string FullName { get; init; } = string.Empty;
@@ -50,7 +48,7 @@ public sealed record AdminUserRow
 
     public string TierDisplay => string.IsNullOrWhiteSpace(Tier) ? "Member" : Tier;
 
-    public string LoyaltyPointsText => $"{LoyaltyPoints.ToString("N0", ViCulture)} điểm";
+    public string LoyaltyPointsText => FormatHelper.FormatPoints(LoyaltyPoints);
 
     public string TotalSpentText => FormatHelper.FormatVnd(TotalSpent);
 

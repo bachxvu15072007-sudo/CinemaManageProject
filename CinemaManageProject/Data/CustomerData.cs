@@ -8,8 +8,6 @@ namespace CinemaManageProject.Data;
 
 public sealed record StaffCustomerRow
 {
-    private static readonly CultureInfo ViCulture = CultureInfo.GetCultureInfo("vi-VN");
-
     public int CustomerId { get; init; }
     public int? UserId { get; init; }
     public string? Username { get; init; }
@@ -38,7 +36,7 @@ public sealed record StaffCustomerRow
         _ => "Member"
     };
 
-    public string LoyaltyPointsText => $"{LoyaltyPoints.ToString("N0", ViCulture)} điểm";
+    public string LoyaltyPointsText => FormatHelper.FormatPoints(LoyaltyPoints);
     public string TotalSpentText => FormatHelper.FormatVnd(TotalSpent);
     public string DateOfBirthDisplay => string.IsNullOrWhiteSpace(DateOfBirthSql)
         ? "Chưa cập nhật"

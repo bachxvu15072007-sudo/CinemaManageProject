@@ -15,6 +15,22 @@ public static class FormatHelper
     public static string FormatVnd(decimal amount) => $"{amount.ToString("N0", ViCulture)}đ";
 
     /// <summary>
+    /// Định dạng điểm thưởng hội viên theo chuẩn phân tách hàng nghìn tiếng Việt.
+    /// </summary>
+    public static string FormatPoints(int points) => $"{points.ToString("N0", ViCulture)} điểm";
+
+    /// <summary>
+    /// Dịch hạng thành viên sang nhãn hiển thị đầy đủ kèm tên tiếng Anh.
+    /// </summary>
+    public static string FormatTier(string? tier) => tier switch
+    {
+        "Silver" => "Hạng Bạc (Silver)",
+        "Gold" => "Hạng Vàng (Gold)",
+        "Platinum" => "Bạch kim (Platinum)",
+        _ => "Thành viên (Member)"
+    };
+
+    /// <summary>
     /// Chuyển chuỗi ngày giờ lưu trong SQLite sang định dạng dễ đọc.
     /// </summary>
     public static string FormatSqlDateTime(string raw, string format = "dd/MM HH:mm")
