@@ -1,17 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.IO;
 using System.Windows.Media;
 using CinemaManageProject.Data;
 using CinemaManageProject.Helpers;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Staff;
-
-public sealed record PosPaymentOption(string Code, string Label)
-{
-    public override string ToString() => Label;
-}
 
 public sealed partial class PosMoviePosterItem : ViewModelBase
 {
@@ -80,7 +74,7 @@ public sealed partial class StaffPosViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCashPayment))]
-    private PosPaymentOption _selectedPaymentMethod;
+    private SelectOption<string> _selectedPaymentMethod;
 
     [ObservableProperty]
     private string _searchKeyword = string.Empty;
@@ -104,14 +98,6 @@ public sealed partial class StaffPosViewModel : ViewModelBase
     private string _seatMapSubtitle = "Chọn một suất chiếu đang mở bán bên trái để chọn ghế.";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    private string? _errorMessage;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSuccess))]
-    private string? _successMessage;
-
-    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasLastReceipt))]
     private string? _lastReceiptSummary;
 
@@ -119,16 +105,16 @@ public sealed partial class StaffPosViewModel : ViewModelBase
     {
         PaymentOptions =
         [
-            new PosPaymentOption("Cash", "Tiền mặt"),
-            new PosPaymentOption("BankTransfer", "Chuyển khoản"),
-            new PosPaymentOption("Card", "Thẻ ngân hàng"),
-            new PosPaymentOption("EWallet", "Ví điện tử")
+            new("Cash", "Tiền mặt"),
+            new("BankTransfer", "Chuyển khoản"),
+            new("Card", "Thẻ ngân hàng"),
+            new("EWallet", "Ví điện tử")
         ];
         _selectedPaymentMethod = PaymentOptions[0];
         LoadData();
     }
 
-    public IReadOnlyList<PosPaymentOption> PaymentOptions { get; }
+    public IReadOnlyList<SelectOption<string>> PaymentOptions { get; }
     public ObservableCollection<PosMoviePosterItem> Movies { get; } = [];
     public ObservableCollection<OpenShowtimeOption> Showtimes { get; } = [];
     public ObservableCollection<BookingSeatRowGroup> SeatRows { get; } = [];
@@ -154,7 +140,7 @@ public sealed partial class StaffPosViewModel : ViewModelBase
         ? "Nhập SĐT hội viên để tích/đổi điểm thưởng."
         : $"{SelectedCustomer.TierDisplay} • Hiện có {SelectedCustomer.LoyaltyPointsText} (tối đa dùng {MaxRedeemablePoints} điểm)";
 
-    public bool IsCashPayment => SelectedPaymentMethod?.Code == "Cash";
+    public bool IsCashPayment => SelectedPaymentMethod?.Value == "Cash";
 
     public decimal SubTotalAmount => SelectedSeats.Sum(s => s.UnitPrice);
     public int MaxRedeemablePoints => SelectedCustomer is null
@@ -200,8 +186,6 @@ public sealed partial class StaffPosViewModel : ViewModelBase
         ? $"Thiếu {FormatHelper.FormatVnd(TotalAmount - ParsedCashReceived)}"
         : FormatHelper.FormatVnd(ChangeAmount);
 
-    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
-    public bool HasSuccess => !string.IsNullOrWhiteSpace(SuccessMessage);
     public bool HasLastReceipt => !string.IsNullOrWhiteSpace(LastReceiptSummary);
 
     partial void OnSearchKeywordChanged(string value)
@@ -249,7 +233,7 @@ public sealed partial class StaffPosViewModel : ViewModelBase
         RecalculateTotals();
     }
 
-    partial void OnSelectedPaymentMethodChanged(PosPaymentOption value) => RecalculateTotals();
+    partial void OnSelectedPaymentMethodChanged(SelectOption<string> value) => RecalculateTotals();
     partial void OnPointsToUseTextChanged(string value) => RecalculateTotals();
     partial void OnCashReceivedTextChanged(string value) => RecalculateTotals();
 
@@ -278,7 +262,7 @@ public sealed partial class StaffPosViewModel : ViewModelBase
                 first.GenresText,
                 group.Count(),
                 minPrice,
-                TryLoadPoster(first.PosterPath)));
+                PosterHelper.TryLoadPoster(first.PosterPath)));
         }
 
         OnPropertyChanged(nameof(AllMoviesButtonText));
@@ -310,35 +294,16 @@ public sealed partial class StaffPosViewModel : ViewModelBase
     public void ToggleSeat(BookingSeatCellItem? seat)
     {
         ClearMessages();
-        if (seat is null) return;
-
-        if (!seat.IsActive)
+        if (!BookingSeatSelectionHelper.ToggleSeat(
+            seat,
+            SelectedSeats,
+            maintenanceSuffix: "không thể bán",
+            bookedSuffix: "đã có khách đặt",
+            maxLimitMessage: $"Mỗi hóa đơn chỉ chọn tối đa {BookingData.MaxSeatsPerOrder} ghế.",
+            out string? error))
         {
-            ErrorMessage = $"Ghế {seat.SeatCode} đang bảo trì, không thể bán.";
+            ErrorMessage = error;
             return;
-        }
-
-        if (seat.IsBooked)
-        {
-            ErrorMessage = $"Ghế {seat.SeatCode} đã có khách đặt ở suất chiếu này.";
-            return;
-        }
-
-        if (seat.IsSelected)
-        {
-            seat.IsSelected = false;
-            SelectedSeats.Remove(seat);
-        }
-        else
-        {
-            if (SelectedSeats.Count >= BookingData.MaxSeatsPerOrder)
-            {
-                ErrorMessage = $"Mỗi hóa đơn chỉ chọn tối đa {BookingData.MaxSeatsPerOrder} ghế.";
-                return;
-            }
-
-            seat.IsSelected = true;
-            SelectedSeats.Add(seat);
         }
 
         RecalculateTotals();
@@ -346,11 +311,7 @@ public sealed partial class StaffPosViewModel : ViewModelBase
 
     public void ClearSelectedSeats()
     {
-        foreach (BookingSeatCellItem seat in SelectedSeats)
-        {
-            seat.IsSelected = false;
-        }
-        SelectedSeats.Clear();
+        BookingSeatSelectionHelper.ClearSelectedSeats(SelectedSeats);
         RecalculateTotals();
     }
 
@@ -456,7 +417,7 @@ public sealed partial class StaffPosViewModel : ViewModelBase
             return;
         }
 
-        PosPaymentOption paymentMethod = SelectedPaymentMethod ?? PaymentOptions[0];
+        SelectOption<string> paymentMethod = SelectedPaymentMethod ?? PaymentOptions[0];
         var input = new BookingCreateInput(
             ShowtimeId: SelectedShowtime.ShowtimeId,
             SeatIds: SelectedSeats.Select(s => s.SeatId).ToList(),
@@ -464,7 +425,7 @@ public sealed partial class StaffPosViewModel : ViewModelBase
             CustomerId: SelectedCustomer?.CustomerId,
             BookingChannel: "Counter",
             PointsUsed: pointsToUse,
-            PaymentMethod: paymentMethod.Code,
+            PaymentMethod: paymentMethod.Value,
             CashReceived: cashReceived,
             Note: string.IsNullOrWhiteSpace(OrderNote)
                 ? $"Bán tại quầy bởi {App.CurrentUser?.Username ?? "staff"}"
@@ -582,15 +543,7 @@ public sealed partial class StaffPosViewModel : ViewModelBase
             return;
         }
 
-        List<ShowtimeSeatRow> rows = BookingData.LoadShowtimeSeatMap(SelectedShowtime.ShowtimeId);
-        foreach (IGrouping<int, ShowtimeSeatRow> group in rows.GroupBy(r => r.RowIndex).OrderBy(g => g.Key))
-        {
-            string label = group.First().RowLabel;
-            IEnumerable<BookingSeatCellItem> cells = group.Select(r => new BookingSeatCellItem(
-                r,
-                BookingData.CalculateSeatUnitPrice(SelectedShowtime.BaseTicketPrice, SelectedShowtime.RoomSurcharge, r.PriceMultiplier)));
-            SeatRows.Add(new BookingSeatRowGroup(label, cells));
-        }
+        BookingSeatSelectionHelper.LoadSeatRows(SelectedShowtime, SeatRows);
 
         SeatMapHeader = $"{SelectedShowtime.MovieTitle} — {SelectedShowtime.RoomName}";
         SeatMapSubtitle =
@@ -617,33 +570,9 @@ public sealed partial class StaffPosViewModel : ViewModelBase
         OnPropertyChanged(nameof(CustomerPointsInfoText));
     }
 
-    private void ClearMessages()
-    {
-        ErrorMessage = null;
-        SuccessMessage = null;
-    }
-
     private static bool TryParseAmount(string? raw, out decimal value)
     {
         string normalized = (raw ?? string.Empty).Replace(".", string.Empty).Replace(",", string.Empty).Trim();
         return decimal.TryParse(normalized, NumberStyles.Number, CultureInfo.InvariantCulture, out value) && value >= 0m;
-    }
-
-    private static ImageSource? TryLoadPoster(string? storedPath)
-    {
-        if (string.IsNullOrWhiteSpace(storedPath))
-        {
-            return null;
-        }
-
-        try
-        {
-            string fullPath = PosterHelper.ResolvePosterFullPath(storedPath);
-            return File.Exists(fullPath) ? PosterHelper.LoadPosterBitmap(fullPath) : null;
-        }
-        catch
-        {
-            return null;
-        }
     }
 }

@@ -56,7 +56,7 @@
                               Height="36"
                               ItemsSource="{Binding GenreFilterOptions}"
                               SelectedItem="{Binding SelectedGenreFilter, Mode=TwoWay}"
-                              DisplayMemberPath="Name" />
+                              DisplayMemberPath="Label" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="4">

@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.IO;
 using System.Windows.Media;
 using CinemaManageProject.Data;
 using CinemaManageProject.Helpers;
@@ -143,14 +142,8 @@ public sealed partial class CustomerDashboardViewModel : ViewModelBase
 
         MemberName = profile?.FullName ?? App.CurrentUser?.FullName ?? "Khách hàng";
         MemberPhone = profile?.Phone ?? App.CurrentUser?.Phone ?? "Chưa cập nhật";
-        TierDisplay = (profile?.Tier ?? CustomerTier.Member) switch
-        {
-            CustomerTier.Silver => "Hạng Bạc (Silver)",
-            CustomerTier.Gold => "Hạng Vàng (Gold)",
-            CustomerTier.Platinum => "Bạch kim (Platinum)",
-            _ => "Thành viên (Member)"
-        };
-        PointsText = $"{profile?.LoyaltyPoints ?? 0} điểm";
+        TierDisplay = FormatHelper.FormatTier(profile?.Tier.ToString());
+        PointsText = FormatHelper.FormatPoints(profile?.LoyaltyPoints ?? 0);
         TotalSpentText = FormatHelper.FormatVnd(profile?.TotalSpent ?? 0m);
 
         _allMovies.Clear();
@@ -175,7 +168,7 @@ public sealed partial class CustomerDashboardViewModel : ViewModelBase
                 FormatHelper.FormatStatusLabel(mov.Status),
                 priceText,
                 nowShowing,
-                TryLoadPoster(mov.PosterPath)));
+                PosterHelper.TryLoadPoster(mov.PosterPath)));
         }
         ApplyFilter();
 
@@ -225,23 +218,5 @@ public sealed partial class CustomerDashboardViewModel : ViewModelBase
             : Movies.FirstOrDefault();
 
         SelectMovie(nextSelection);
-    }
-
-    private static ImageSource? TryLoadPoster(string? storedPath)
-    {
-        if (string.IsNullOrWhiteSpace(storedPath))
-        {
-            return null;
-        }
-
-        try
-        {
-            string fullPath = PosterHelper.ResolvePosterFullPath(storedPath);
-            return File.Exists(fullPath) ? PosterHelper.LoadPosterBitmap(fullPath) : null;
-        }
-        catch
-        {
-            return null;
-        }
     }
 }

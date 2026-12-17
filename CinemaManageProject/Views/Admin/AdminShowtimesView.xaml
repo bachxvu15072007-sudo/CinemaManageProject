@@ -65,7 +65,7 @@
                               Height="36"
                               ItemsSource="{Binding RoomFilterOptions}"
                               SelectedItem="{Binding SelectedRoomFilter, Mode=TwoWay}"
-                              DisplayMemberPath="Name" />
+                              DisplayMemberPath="Label" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="6">

@@ -35,14 +35,6 @@ public sealed partial class StaffCheckInViewModel : ViewModelBase
     [ObservableProperty] private string _checkedInTotalText = "0 vé";
     [ObservableProperty] private string _cancelledCountText = "0 vé";
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    private string? _errorMessage;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSuccess))]
-    private string? _successMessage;
-
     public StaffCheckInViewModel()
     {
         LoadData();
@@ -61,8 +53,6 @@ public sealed partial class StaffCheckInViewModel : ViewModelBase
     public bool IsCurrentAlreadyCheckedIn => CurrentTicket?.ValidationState == "AlreadyCheckedIn";
     public bool IsCurrentBlocked => CurrentTicket?.ValidationState == "Blocked";
     public bool HasNoFilteredTickets => FilteredTickets.Count == 0;
-    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
-    public bool HasSuccess => !string.IsNullOrWhiteSpace(SuccessMessage);
 
     partial void OnSearchKeywordChanged(string value) => ApplyFilter();
     partial void OnStatusFilterChanged(string value) => ApplyFilter();
@@ -199,11 +189,5 @@ public sealed partial class StaffCheckInViewModel : ViewModelBase
         }
 
         OnPropertyChanged(nameof(HasNoFilteredTickets));
-    }
-
-    private void ClearMessages()
-    {
-        ErrorMessage = null;
-        SuccessMessage = null;
     }
 }

@@ -38,14 +38,6 @@ public sealed partial class StaffCustomersViewModel : ViewModelBase
     [ObservableProperty] private string _appLinkedText = "0";
     [ObservableProperty] private string _counterOnlyText = "0";
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    private string? _errorMessage;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSuccess))]
-    private string? _successMessage;
-
     public StaffCustomersViewModel()
     {
         LoadData();
@@ -69,8 +61,6 @@ public sealed partial class StaffCustomersViewModel : ViewModelBase
 
     public string SaveButtonLabel => IsEditingExisting ? "Cập nhật thông tin" : "Tạo hội viên mới";
     public bool HasNoOrderHistory => OrderHistory.Count == 0;
-    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
-    public bool HasSuccess => !string.IsNullOrWhiteSpace(SuccessMessage);
 
     partial void OnSearchKeywordChanged(string value) => ApplyFilter();
     partial void OnTierFilterChanged(string value) => ApplyFilter();
@@ -230,11 +220,5 @@ public sealed partial class StaffCustomersViewModel : ViewModelBase
             OrderHistory.Add(item);
         }
         OnPropertyChanged(nameof(HasNoOrderHistory));
-    }
-
-    private void ClearMessages()
-    {
-        ErrorMessage = null;
-        SuccessMessage = null;
     }
 }

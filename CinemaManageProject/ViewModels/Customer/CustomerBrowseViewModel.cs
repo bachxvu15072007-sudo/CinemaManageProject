@@ -1,18 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.IO;
 using System.Windows.Media;
 using CinemaManageProject.Data;
 using CinemaManageProject.Helpers;
-using CinemaManageProject.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Customer;
-
-public sealed record OnlinePaymentOption(string Code, string Label)
-{
-    public override string ToString() => Label;
-}
 
 public sealed partial class BrowseMovieCardItem : ViewModelBase
 {
@@ -88,7 +81,7 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
     private OpenShowtimeOption? _selectedShowtime;
 
     [ObservableProperty]
-    private OnlinePaymentOption _selectedPaymentMethod;
+    private SelectOption<string> _selectedPaymentMethod;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NowShowingTag))]
@@ -115,14 +108,6 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
     private string _seatMapSubtitle = "Chọn phim và suất chiếu mở bán để chọn ghế.";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    private string? _errorMessage;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSuccess))]
-    private string? _successMessage;
-
-    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasLastBooking))]
     private string? _lastBookingSummary;
 
@@ -130,15 +115,15 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
     {
         PaymentOptions =
         [
-            new OnlinePaymentOption("BankTransfer", "Chuyển khoản ngân hàng / QR"),
-            new OnlinePaymentOption("EWallet", "Ví điện tử (MoMo / ZaloPay)"),
-            new OnlinePaymentOption("Card", "Thẻ ngân hàng / Quốc tế")
+            new("BankTransfer", "Chuyển khoản ngân hàng / QR"),
+            new("EWallet", "Ví điện tử (MoMo / ZaloPay)"),
+            new("Card", "Thẻ ngân hàng / Quốc tế")
         ];
         _selectedPaymentMethod = PaymentOptions[0];
         LoadData();
     }
 
-    public IReadOnlyList<OnlinePaymentOption> PaymentOptions { get; }
+    public IReadOnlyList<SelectOption<string>> PaymentOptions { get; }
     public ObservableCollection<string> GenreOptions { get; } = [];
     public ObservableCollection<BrowseMovieCardItem> Movies { get; } = [];
     public ObservableCollection<OpenShowtimeOption> MovieShowtimes { get; } = [];
@@ -198,8 +183,6 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
     public string TotalAmountText => FormatHelper.FormatVnd(TotalAmount);
     public string EstimatedPointsText => $"+{EstimatedEarnedPoints} điểm";
 
-    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
-    public bool HasSuccess => !string.IsNullOrWhiteSpace(SuccessMessage);
     public bool HasLastBooking => !string.IsNullOrWhiteSpace(LastBookingSummary);
 
     partial void OnStatusFilterChanged(string value)
@@ -288,7 +271,7 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
         _allMovies.Clear();
         foreach (BrowseMovieRow row in BookingData.LoadBrowseMovies())
         {
-            _allMovies.Add(new BrowseMovieCardItem(row, TryLoadPoster(row.PosterPath)));
+            _allMovies.Add(new BrowseMovieCardItem(row, PosterHelper.TryLoadPoster(row.PosterPath)));
         }
 
         ApplyMovieFilter(preferredMovieId, preferredShowtimeId);
@@ -305,35 +288,16 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
     public void ToggleSeat(BookingSeatCellItem? seat)
     {
         ClearMessages();
-        if (seat is null) return;
-
-        if (!seat.IsActive)
+        if (!BookingSeatSelectionHelper.ToggleSeat(
+            seat,
+            SelectedSeats,
+            maintenanceSuffix: "không thể chọn",
+            bookedSuffix: "đã có người đặt",
+            maxLimitMessage: $"Mỗi đơn đặt trực tuyến chỉ được chọn tối đa {BookingData.MaxSeatsPerOrder} ghế.",
+            out string? error))
         {
-            ErrorMessage = $"Ghế {seat.SeatCode} đang bảo trì, không thể chọn.";
+            ErrorMessage = error;
             return;
-        }
-
-        if (seat.IsBooked)
-        {
-            ErrorMessage = $"Ghế {seat.SeatCode} đã có người đặt ở suất chiếu này.";
-            return;
-        }
-
-        if (seat.IsSelected)
-        {
-            seat.IsSelected = false;
-            SelectedSeats.Remove(seat);
-        }
-        else
-        {
-            if (SelectedSeats.Count >= BookingData.MaxSeatsPerOrder)
-            {
-                ErrorMessage = $"Mỗi đơn đặt trực tuyến chỉ được chọn tối đa {BookingData.MaxSeatsPerOrder} ghế.";
-                return;
-            }
-
-            seat.IsSelected = true;
-            SelectedSeats.Add(seat);
         }
 
         RecalculateTotals();
@@ -341,11 +305,7 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
 
     public void ClearSelectedSeats()
     {
-        foreach (BookingSeatCellItem seat in SelectedSeats)
-        {
-            seat.IsSelected = false;
-        }
-        SelectedSeats.Clear();
+        BookingSeatSelectionHelper.ClearSelectedSeats(SelectedSeats);
         RecalculateTotals();
     }
 
@@ -389,7 +349,7 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
             return;
         }
 
-        OnlinePaymentOption paymentMethod = SelectedPaymentMethod ?? PaymentOptions[0];
+        SelectOption<string> paymentMethod = SelectedPaymentMethod ?? PaymentOptions[0];
         var input = new BookingCreateInput(
             ShowtimeId: SelectedShowtime.ShowtimeId,
             SeatIds: SelectedSeats.Select(s => s.SeatId).ToList(),
@@ -397,7 +357,7 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
             CustomerId: _memberProfile.CustomerId,
             BookingChannel: "SelfService",
             PointsUsed: pointsToUse,
-            PaymentMethod: paymentMethod.Code,
+            PaymentMethod: paymentMethod.Value,
             CashReceived: 0m,
             Note: string.IsNullOrWhiteSpace(OrderNote)
                 ? $"Đặt vé trực tuyến {SelectedShowtime.MovieTitle}"
@@ -423,30 +383,7 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
 
     private void RefreshMemberProfile()
     {
-        if (App.CurrentUser?.CustomerProfile is not null)
-        {
-            _memberProfile = BookingData.FindCustomerById(App.CurrentUser.CustomerProfile.CustomerId);
-        }
-        else if (App.CurrentUser is not null)
-        {
-            _memberProfile = BookingData.FindCustomerByUserId(App.CurrentUser.UserId);
-        }
-
-        if (_memberProfile is not null && App.CurrentUser is not null)
-        {
-            App.CurrentUser.CustomerProfile = new Models.Customer
-            {
-                CustomerId = _memberProfile.CustomerId,
-                UserId = _memberProfile.UserId,
-                FullName = _memberProfile.FullName,
-                Phone = _memberProfile.Phone,
-                Email = _memberProfile.Email,
-                LoyaltyPoints = _memberProfile.LoyaltyPoints,
-                TotalSpent = _memberProfile.TotalSpent,
-                Tier = Enum.TryParse(_memberProfile.Tier, true, out CustomerTier t) ? t : CustomerTier.Member
-            };
-        }
-
+        _memberProfile = App.RefreshCurrentMemberProfile();
         OnPropertyChanged(nameof(MemberHeaderText));
         OnPropertyChanged(nameof(PointsHintText));
     }
@@ -536,15 +473,7 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
             return;
         }
 
-        List<ShowtimeSeatRow> rows = BookingData.LoadShowtimeSeatMap(SelectedShowtime.ShowtimeId);
-        foreach (IGrouping<int, ShowtimeSeatRow> group in rows.GroupBy(r => r.RowIndex).OrderBy(g => g.Key))
-        {
-            string label = group.First().RowLabel;
-            IEnumerable<BookingSeatCellItem> cells = group.Select(r => new BookingSeatCellItem(
-                r,
-                BookingData.CalculateSeatUnitPrice(SelectedShowtime.BaseTicketPrice, SelectedShowtime.RoomSurcharge, r.PriceMultiplier)));
-            SeatRows.Add(new BookingSeatRowGroup(label, cells));
-        }
+        BookingSeatSelectionHelper.LoadSeatRows(SelectedShowtime, SeatRows);
 
         SeatMapHeader = $"{SelectedShowtime.MovieTitle} — {SelectedShowtime.RoomName}";
         SeatMapSubtitle =
@@ -568,29 +497,5 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
         OnPropertyChanged(nameof(EstimatedEarnedPoints));
         OnPropertyChanged(nameof(EstimatedPointsText));
         OnPropertyChanged(nameof(PointsHintText));
-    }
-
-    private void ClearMessages()
-    {
-        ErrorMessage = null;
-        SuccessMessage = null;
-    }
-
-    private static ImageSource? TryLoadPoster(string? storedPath)
-    {
-        if (string.IsNullOrWhiteSpace(storedPath))
-        {
-            return null;
-        }
-
-        try
-        {
-            string fullPath = PosterHelper.ResolvePosterFullPath(storedPath);
-            return File.Exists(fullPath) ? PosterHelper.LoadPosterBitmap(fullPath) : null;
-        }
-        catch
-        {
-            return null;
-        }
     }
 }

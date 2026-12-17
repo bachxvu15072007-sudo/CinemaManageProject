@@ -6,21 +6,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Admin;
 
-public sealed record ShowtimeStatusOption(string Value, string Label)
-{
-    public override string ToString() => Label;
-}
-
-public sealed record ShowtimeDateFilterOption(string? DateSql, string Label)
-{
-    public override string ToString() => Label;
-}
-
-public sealed record ShowtimeRoomFilterOption(int? RoomId, string Name)
-{
-    public override string ToString() => Name;
-}
-
 /// <summary>
 /// ViewModel Quản lý Lịch chiếu cho vai trò Admin.
 /// </summary>
@@ -40,13 +25,13 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
     private string _searchKeyword = string.Empty;
 
     [ObservableProperty]
-    private ShowtimeDateFilterOption? _selectedDateFilter;
+    private SelectOption<string?>? _selectedDateFilter;
 
     [ObservableProperty]
-    private ShowtimeRoomFilterOption? _selectedRoomFilter;
+    private SelectOption<int?>? _selectedRoomFilter;
 
     [ObservableProperty]
-    private ShowtimeStatusOption? _selectedStatusFilterOption;
+    private SelectOption<string>? _selectedStatusFilterOption;
 
     [ObservableProperty]
     private string _resultCountText = "0 suất chiếu";
@@ -72,7 +57,7 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
     private string _formatText = "2D Phụ đề";
 
     [ObservableProperty]
-    private ShowtimeStatusOption? _selectedStatusOption;
+    private SelectOption<string>? _selectedStatusOption;
 
     [ObservableProperty]
     private string _previewEndTimeText = "Chọn phim, ngày và giờ để xem giờ kết thúc (+15p dọn phòng).";
@@ -80,30 +65,22 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
     [ObservableProperty]
     private string _previewPriceSummaryText = string.Empty;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    private string? _errorMessage;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSuccess))]
-    private string? _successMessage;
-
     public AdminShowtimesViewModel()
     {
         StatusOptions =
         [
-            new ShowtimeStatusOption("OpenForSale", "Đang mở bán"),
-            new ShowtimeStatusOption("Scheduled", "Đã lên lịch"),
-            new ShowtimeStatusOption("Completed", "Đã chiếu"),
-            new ShowtimeStatusOption("Cancelled", "Đã hủy")
+            new("OpenForSale", "Đang mở bán"),
+            new("Scheduled", "Đã lên lịch"),
+            new("Completed", "Đã chiếu"),
+            new("Cancelled", "Đã hủy")
         ];
         StatusFilterOptions =
         [
-            new ShowtimeStatusOption("All", "Tất cả"),
-            new ShowtimeStatusOption("OpenForSale", "Đang mở bán"),
-            new ShowtimeStatusOption("Scheduled", "Đã lên lịch"),
-            new ShowtimeStatusOption("Completed", "Đã chiếu"),
-            new ShowtimeStatusOption("Cancelled", "Đã hủy")
+            new("All", "Tất cả"),
+            new("OpenForSale", "Đang mở bán"),
+            new("Scheduled", "Đã lên lịch"),
+            new("Completed", "Đã chiếu"),
+            new("Cancelled", "Đã hủy")
         ];
 
         _selectedStatusOption = StatusOptions[0];
@@ -111,14 +88,14 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
         LoadData();
     }
 
-    public IReadOnlyList<ShowtimeStatusOption> StatusOptions { get; }
-    public IReadOnlyList<ShowtimeStatusOption> StatusFilterOptions { get; }
+    public IReadOnlyList<SelectOption<string>> StatusOptions { get; }
+    public IReadOnlyList<SelectOption<string>> StatusFilterOptions { get; }
 
     public ObservableCollection<AdminShowtimeItem> Showtimes { get; } = [];
     public ObservableCollection<ShowtimeMovieOption> MovieOptions { get; } = [];
     public ObservableCollection<ShowtimeRoomOption> RoomOptions { get; } = [];
-    public ObservableCollection<ShowtimeDateFilterOption> DateFilterOptions { get; } = [];
-    public ObservableCollection<ShowtimeRoomFilterOption> RoomFilterOptions { get; } = [];
+    public ObservableCollection<SelectOption<string?>> DateFilterOptions { get; } = [];
+    public ObservableCollection<SelectOption<int?>> RoomFilterOptions { get; } = [];
 
     public AdminShowtimeItem? SelectedShowtime
     {
@@ -143,13 +120,11 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
         ? $"Suất chiếu đã có {_selectedActiveTicketsCount} vé hiệu lực — chỉ được cập nhật trạng thái (khóa đổi phim, phòng và giờ chiếu)."
         : string.Empty;
     public string StandardBasePriceDisplay => FormatHelper.FormatVnd(CurrentBasePrice());
-    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
-    public bool HasSuccess => !string.IsNullOrWhiteSpace(SuccessMessage);
 
     partial void OnSearchKeywordChanged(string value) { if (!_suppressFilters) ApplyFilter(); }
-    partial void OnSelectedDateFilterChanged(ShowtimeDateFilterOption? value) { if (!_suppressFilters) ApplyFilter(); }
-    partial void OnSelectedRoomFilterChanged(ShowtimeRoomFilterOption? value) { if (!_suppressFilters) ApplyFilter(); }
-    partial void OnSelectedStatusFilterOptionChanged(ShowtimeStatusOption? value) { if (!_suppressFilters) ApplyFilter(); }
+    partial void OnSelectedDateFilterChanged(SelectOption<string?>? value) { if (!_suppressFilters) ApplyFilter(); }
+    partial void OnSelectedRoomFilterChanged(SelectOption<int?>? value) { if (!_suppressFilters) ApplyFilter(); }
+    partial void OnSelectedStatusFilterOptionChanged(SelectOption<string>? value) { if (!_suppressFilters) ApplyFilter(); }
 
     partial void OnSelectedMovieOptionChanged(ShowtimeMovieOption? value)
     {
@@ -284,7 +259,7 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
     {
         int? selectedMovieId = SelectedMovieOption?.MovieId;
         int? selectedRoomId = SelectedRoomOption?.RoomId;
-        int? roomFilterId = SelectedRoomFilter?.RoomId;
+        int? roomFilterId = SelectedRoomFilter?.Value;
 
         MovieOptions.Clear();
         foreach (ShowtimeMovieOption m in ShowtimeData.LoadMovieOptions())
@@ -294,11 +269,11 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
 
         RoomOptions.Clear();
         RoomFilterOptions.Clear();
-        RoomFilterOptions.Add(new ShowtimeRoomFilterOption(null, "Tất cả phòng"));
+        RoomFilterOptions.Add(new(null, "Tất cả phòng"));
         foreach (ShowtimeRoomOption r in ShowtimeData.LoadRoomOptions())
         {
             RoomOptions.Add(r);
-            RoomFilterOptions.Add(new ShowtimeRoomFilterOption(r.RoomId, r.Name));
+            RoomFilterOptions.Add(new(r.RoomId, r.Name));
         }
 
         _suppressFormSideEffects = true;
@@ -312,16 +287,16 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
 
         _suppressFilters = true;
         SelectedRoomFilter = roomFilterId.HasValue
-            ? RoomFilterOptions.FirstOrDefault(r => r.RoomId == roomFilterId.Value) ?? RoomFilterOptions[0]
+            ? RoomFilterOptions.FirstOrDefault(r => r.Value == roomFilterId.Value) ?? RoomFilterOptions[0]
             : RoomFilterOptions[0];
         _suppressFilters = false;
     }
 
     private void RefreshDateFilters()
     {
-        string? activeDateSql = SelectedDateFilter?.DateSql;
+        string? activeDateSql = SelectedDateFilter?.Value;
         DateFilterOptions.Clear();
-        DateFilterOptions.Add(new ShowtimeDateFilterOption(null, "Tất cả ngày"));
+        DateFilterOptions.Add(new(null, "Tất cả ngày"));
 
         string todaySql = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         string tomorrowSql = DateTime.Today.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -338,12 +313,12 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
                     ? $"Ngày mai ({display})"
                     : display;
 
-            DateFilterOptions.Add(new ShowtimeDateFilterOption(dateSql, label));
+            DateFilterOptions.Add(new(dateSql, label));
         }
 
         _suppressFilters = true;
         SelectedDateFilter = !string.IsNullOrEmpty(activeDateSql)
-            ? DateFilterOptions.FirstOrDefault(d => d.DateSql == activeDateSql) ?? DateFilterOptions[0]
+            ? DateFilterOptions.FirstOrDefault(d => d.Value == activeDateSql) ?? DateFilterOptions[0]
             : DateFilterOptions[0];
         _suppressFilters = false;
     }
@@ -352,8 +327,8 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
     {
         Showtimes.Clear();
         string keyword = (SearchKeyword ?? string.Empty).Trim();
-        string? dateSql = SelectedDateFilter?.DateSql;
-        int? roomId = SelectedRoomFilter?.RoomId;
+        string? dateSql = SelectedDateFilter?.Value;
+        int? roomId = SelectedRoomFilter?.Value;
         string status = SelectedStatusFilterOption?.Value ?? "All";
 
         foreach (AdminShowtimeItem item in _allShowtimes)
@@ -555,6 +530,4 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
         OnPropertyChanged(nameof(ActiveTicketsNoticeText));
         OnPropertyChanged(nameof(StandardBasePriceDisplay));
     }
-
-    private void ClearMessages() { ErrorMessage = null; SuccessMessage = null; }
 }

@@ -27,16 +27,11 @@ public sealed partial class LoginViewModel : ViewModelBase
     [ObservableProperty]
     private string _regEmail = string.Empty;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    private string? _errorMessage;
-
     public event Action? LoginSucceeded;
     public event Action<string>? DemoPasswordRequested;
     public event Action? ModeSwitched;
 
     public bool IsLoginMode => !IsRegisterMode;
-    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     public void ToggleMode()
     {

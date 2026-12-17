@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using CinemaManageProject.Data;
 using CinemaManageProject.Models;
 using CinemaManageProject.Views;
 using Wpf.Ui.Appearance;
@@ -18,6 +19,38 @@ public partial class App : Application
     private bool _isSwitching;
 
     public static User? CurrentUser { get; set; }
+
+    /// <summary>
+    /// Nạp lại hồ sơ hội viên của người dùng đang đăng nhập từ DB và đồng bộ vào <see cref="CurrentUser"/>.
+    /// </summary>
+    public static BookingCustomerSummary? RefreshCurrentMemberProfile()
+    {
+        if (CurrentUser is null)
+        {
+            return null;
+        }
+
+        BookingCustomerSummary? profile = CurrentUser.CustomerProfile is not null
+            ? BookingData.FindCustomerById(CurrentUser.CustomerProfile.CustomerId)
+            : BookingData.FindCustomerByUserId(CurrentUser.UserId);
+
+        if (profile is not null)
+        {
+            CurrentUser.CustomerProfile = new Customer
+            {
+                CustomerId = profile.CustomerId,
+                UserId = profile.UserId,
+                FullName = profile.FullName,
+                Phone = profile.Phone,
+                Email = profile.Email,
+                LoyaltyPoints = profile.LoyaltyPoints,
+                TotalSpent = profile.TotalSpent,
+                Tier = Enum.TryParse(profile.Tier, true, out CustomerTier tier) ? tier : CustomerTier.Member
+            };
+        }
+
+        return profile;
+    }
 
     protected override void OnStartup(StartupEventArgs e)
     {
