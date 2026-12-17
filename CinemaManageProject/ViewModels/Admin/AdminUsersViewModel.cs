@@ -143,10 +143,10 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
             : "Thêm tài khoản mới";
 
     public string FormModeBadge => IsProtectedAdmin
-        ? "CHỈ XEM (ADMIN)"
+        ? "Chỉ xem"
         : IsEditMode
-            ? "CHỈNH SỬA"
-            : "THÊM MỚI";
+            ? "Chỉnh sửa"
+            : "Thêm mới";
 
     public string FixedRoleDisplayText => IsProtectedAdmin
         ? "Quản trị viên (Bảo vệ — không sửa/khóa/xóa)"

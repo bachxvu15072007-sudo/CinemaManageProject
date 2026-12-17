@@ -1,6 +1,6 @@
 # Nguyên tắc Dự án dành cho AI Agents (`AGENTS.md`)
 
-Tài liệu này quy định các nguyên tắc bắt buộc khi làm việc trên repository **CinemaManageProject (CINEVERSE CINEMA)**. Mọi AI agent hoặc lập trình viên đóng góp code đều phải tuân thủ để giữ kiến trúc nhất quán, gọn nhẹ và không phá vỡ giao diện Zinc.
+Tài liệu này quy định các nguyên tắc bắt buộc khi làm việc trên repository **CinemaManageProject (CINEVERSE CINEMA)**. Mọi AI agent hoặc lập trình viên đóng góp code đều phải tuân thủ để giữ kiến trúc nhất quán, gọn nhẹ và không phá vỡ giao diện Warm Charcoal & Marquee Amber.
 
 ---
 
@@ -33,7 +33,7 @@ Tài liệu này quy định các nguyên tắc bắt buộc khi làm việc tr�
 * **Tập trung toàn bộ tài nguyên dùng chung về `Themes/Controls.xaml`:** Nạp `<ui:ThemesDictionary Theme="Dark" />` và `<ui:ControlsDictionary />` của **WPF-UI** ngay trong `Themes/Controls.xaml` (nạp tại `App.xaml`), kế thừa style control mặc định của WPF-UI bằng `BasedOn` và giữ toàn bộ style dùng chung (`PrimaryButtonStyle`, `SecondaryButtonStyle`, `GhostButtonStyle`, `NavMenuButtonStyle`, `BadgeBorderStyle`, `CardBorderStyle`, `ModernDataGridStyle`, `CompactDataGridStyle`, `BookingSeatButtonStyle`, ...) cùng converter `BoolToVis` tại đây.
 * **Icon giao diện dùng `WPF-UI` (`ui:SymbolIcon`):** Ưu tiên `<ui:SymbolIcon Symbol="..." />` (`Wpf.Ui.Controls.SymbolRegular`) thay cho tự viết chuỗi SVG `<Geometry>` thủ công.
 * **Ghi mã màu trực tiếp trong `Controls.xaml` và View:**
-  * Dùng trực tiếp bảng màu Dark Theme Zinc (nền `#09090B` / `#0F1011` / `#141516` / `#18181B`, chữ `#FAFAFA` / `#A1A1AA`, nhấn Indigo `#5E6AD2`, viền `#23252A` / `#3F3F46`) ngay trong từng `Style`/View và gọi `Style` dùng chung qua `{StaticResource ...Style}`.
+  * Dùng trực tiếp bảng màu Dark Theme Warm Charcoal & Marquee Amber (nền phẳng `#12110F` / `#161513` / `#1C1A18` / `#262421`, chữ `#EFE9DE` / `#AAA398` / `#948D82`, nút chính `#EFE9DE` chữ `#12110F`, nhấn hổ phách `#E5A93C`, viền hairline `#18EFE9DE` / `#24EFE9DE`) ngay trong từng `Style`/View và gọi `Style` dùng chung qua `{StaticResource ...Style}`.
 * **Viết style chuẩn WPF, dễ đọc và dễ bảo trì:** Giữ style tối giản, không dùng `{DynamicResource}` và không viết lại `ControlTemplate` tay khi control WPF-UI đã đáp ứng sẵn.
 
 ## 4. Quy tắc Vòng đời & Nghiệp vụ Cốt lõi

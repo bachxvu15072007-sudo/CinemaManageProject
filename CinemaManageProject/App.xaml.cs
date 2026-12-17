@@ -1,8 +1,10 @@
 ﻿using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using CinemaManageProject.Models;
 using CinemaManageProject.Views;
+using Wpf.Ui.Appearance;
 
 namespace CinemaManageProject;
 
@@ -20,6 +22,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        ApplicationAccentColorManager.Apply(Color.FromRgb(0xE5, 0xA9, 0x3C), ApplicationTheme.Dark);
         ShowLoginWindow();
     }
 
@@ -93,11 +96,11 @@ public partial class App : Application
             int useDarkMode = 1;
             _ = DwmSetWindowAttribute(hwnd, 20, ref useDarkMode, sizeof(int));
 
-            // COLORREF (0x00BBGGRR) cho màu nền #0F1011 và viền #23252A trên Windows 11
-            int captionColor = 0x0011100F;
+            // COLORREF (0x00BBGGRR) cho màu nền #12110F và viền #2B2926 (Warm Charcoal) trên Windows 11
+            int captionColor = 0x000F1112;
             _ = DwmSetWindowAttribute(hwnd, 35, ref captionColor, sizeof(int));
 
-            int borderColor = 0x002A2523;
+            int borderColor = 0x0026292B;
             _ = DwmSetWindowAttribute(hwnd, 34, ref borderColor, sizeof(int));
         };
     }

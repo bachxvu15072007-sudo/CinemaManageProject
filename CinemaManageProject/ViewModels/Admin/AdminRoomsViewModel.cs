@@ -210,7 +210,7 @@ public sealed partial class AdminRoomsViewModel : ViewModelBase
             SeatRows.Add(new SeatRowGroup(label, rowGroup.Select(s => new SeatCellItem(s))));
         }
 
-        SeatMapHeader = $"Sơ đồ Ghế — {room.Name}";
+        SeatMapHeader = $"Sơ đồ ghế — {room.Name}";
         SeatMapSubtitle = $"{room.RoomTypeDisplay} • {room.DimensionsText} • {room.SeatSummaryText}";
 
         SeatCellItem? seatToSelect = _selectedSeatId.HasValue
