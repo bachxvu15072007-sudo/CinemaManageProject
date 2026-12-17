@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using CinemaManageProject.Data;
 using CinemaManageProject.Helpers;
-using CinemaManageProject.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Customer;
@@ -41,14 +40,6 @@ public sealed partial class CustomerMyTicketsViewModel : ViewModelBase
     [ObservableProperty]
     private string _tierAndPointsText = "Member • 0 điểm";
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    private string? _errorMessage;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSuccess))]
-    private string? _successMessage;
-
     public CustomerMyTicketsViewModel()
     {
         LoadData();
@@ -66,8 +57,6 @@ public sealed partial class CustomerMyTicketsViewModel : ViewModelBase
     public bool CanCancelSelectedTicket => SelectedTicket?.CanCancel == true;
     public bool HasNoFilteredTickets => FilteredTickets.Count == 0;
     public bool HasNoOrders => MyOrders.Count == 0;
-    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
-    public bool HasSuccess => !string.IsNullOrWhiteSpace(SuccessMessage);
 
     partial void OnStatusFilterChanged(string value) => ApplyTicketFilter();
     partial void OnSearchKeywordChanged(string value) => ApplyTicketFilter();
@@ -75,7 +64,7 @@ public sealed partial class CustomerMyTicketsViewModel : ViewModelBase
     public override void LoadData()
     {
         int? keepTicketId = SelectedTicket?.TicketId;
-        RefreshMemberProfile();
+        _memberProfile = App.RefreshCurrentMemberProfile();
 
         _allTickets.Clear();
         MyOrders.Clear();
@@ -132,33 +121,6 @@ public sealed partial class CustomerMyTicketsViewModel : ViewModelBase
             $"Đã hủy vé {ticketCode} • Hoàn điều chỉnh {FormatHelper.FormatVnd(result.RefundedAmount)} • Điểm hiện tại: {result.UpdatedPoints} điểm ({result.UpdatedTier}).";
     }
 
-    private void RefreshMemberProfile()
-    {
-        if (App.CurrentUser?.CustomerProfile is not null)
-        {
-            _memberProfile = BookingData.FindCustomerById(App.CurrentUser.CustomerProfile.CustomerId);
-        }
-        else if (App.CurrentUser is not null)
-        {
-            _memberProfile = BookingData.FindCustomerByUserId(App.CurrentUser.UserId);
-        }
-
-        if (_memberProfile is not null && App.CurrentUser is not null)
-        {
-            App.CurrentUser.CustomerProfile = new Models.Customer
-            {
-                CustomerId = _memberProfile.CustomerId,
-                UserId = _memberProfile.UserId,
-                FullName = _memberProfile.FullName,
-                Phone = _memberProfile.Phone,
-                Email = _memberProfile.Email,
-                LoyaltyPoints = _memberProfile.LoyaltyPoints,
-                TotalSpent = _memberProfile.TotalSpent,
-                Tier = Enum.TryParse(_memberProfile.Tier, true, out CustomerTier t) ? t : CustomerTier.Member
-            };
-        }
-    }
-
     private void ApplyTicketFilter(int? preferredTicketId = null)
     {
         int? keepId = preferredTicketId ?? SelectedTicket?.TicketId;
@@ -192,11 +154,5 @@ public sealed partial class CustomerMyTicketsViewModel : ViewModelBase
         SelectedTicket = keepId.HasValue
             ? FilteredTickets.FirstOrDefault(t => t.TicketId == keepId.Value) ?? FilteredTickets.FirstOrDefault()
             : FilteredTickets.FirstOrDefault();
-    }
-
-    private void ClearMessages()
-    {
-        ErrorMessage = null;
-        SuccessMessage = null;
     }
 }

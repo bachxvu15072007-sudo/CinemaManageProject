@@ -82,14 +82,6 @@ public sealed partial class AdminRoomsViewModel : ViewModelBase
     [ObservableProperty]
     private string _seatOrdersSummaryText = string.Empty;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    private string? _errorMessage;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSuccess))]
-    private string? _successMessage;
-
     public AdminRoomsViewModel()
     {
         LoadData();
@@ -104,8 +96,6 @@ public sealed partial class AdminRoomsViewModel : ViewModelBase
     public string SeatActionLabel => SelectedSeat?.IsAvailable == true
         ? "Đặt bảo trì (Không cho đặt)"
         : "Mở lại khả dụng (Available)";
-    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
-    public bool HasSuccess => !string.IsNullOrWhiteSpace(SuccessMessage);
 
     partial void OnSelectedRoomChanged(AdminRoomRow? value)
     {
@@ -250,6 +240,4 @@ public sealed partial class AdminRoomsViewModel : ViewModelBase
             : $"Tìm thấy {orders.Count} vé/đơn hàng gắn với ghế {seat.SeatCode}:";
         OnPropertyChanged(nameof(HasNoSeatOrders));
     }
-
-    private void ClearMessages() { ErrorMessage = null; SuccessMessage = null; }
 }

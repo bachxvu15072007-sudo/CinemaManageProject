@@ -6,11 +6,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Admin;
 
-public sealed record OrderFilterOption(string Value, string Label)
-{
-    public override string ToString() => Label;
-}
-
 public sealed record PaymentBreakdownRow(
     string MethodKey,
     string MethodLabel,
@@ -53,16 +48,16 @@ public sealed partial class AdminOrdersViewModel : ViewModelBase
     private string _searchKeyword = string.Empty;
 
     [ObservableProperty]
-    private OrderFilterOption? _selectedDateRangeOption;
+    private SelectOption<string>? _selectedDateRangeOption;
 
     [ObservableProperty]
-    private OrderFilterOption? _selectedChannelFilterOption;
+    private SelectOption<string>? _selectedChannelFilterOption;
 
     [ObservableProperty]
-    private OrderFilterOption? _selectedPaymentFilterOption;
+    private SelectOption<string>? _selectedPaymentFilterOption;
 
     [ObservableProperty]
-    private OrderFilterOption? _selectedStatusFilterOption;
+    private SelectOption<string>? _selectedStatusFilterOption;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelectedOrder))]
@@ -99,34 +94,34 @@ public sealed partial class AdminOrdersViewModel : ViewModelBase
     {
         DateRangeOptions =
         [
-            new OrderFilterOption("All", "Tất cả thời gian"),
-            new OrderFilterOption("Today", "Hôm nay"),
-            new OrderFilterOption("Last7Days", "7 ngày gần đây"),
-            new OrderFilterOption("Last30Days", "30 ngày gần đây")
+            new("All", "Tất cả thời gian"),
+            new("Today", "Hôm nay"),
+            new("Last7Days", "7 ngày gần đây"),
+            new("Last30Days", "30 ngày gần đây")
         ];
 
         ChannelFilterOptions =
         [
-            new OrderFilterOption("All", "Tất cả kênh"),
-            new OrderFilterOption("Counter", "Tại quầy"),
-            new OrderFilterOption("SelfService", "Tự đặt")
+            new("All", "Tất cả kênh"),
+            new("Counter", "Tại quầy"),
+            new("SelfService", "Tự đặt")
         ];
 
         PaymentFilterOptions =
         [
-            new OrderFilterOption("All", "Tất cả PTTT"),
-            new OrderFilterOption("Cash", "Tiền mặt"),
-            new OrderFilterOption("BankTransfer", "Chuyển khoản"),
-            new OrderFilterOption("Card", "Thẻ"),
-            new OrderFilterOption("EWallet", "Ví điện tử")
+            new("All", "Tất cả PTTT"),
+            new("Cash", "Tiền mặt"),
+            new("BankTransfer", "Chuyển khoản"),
+            new("Card", "Thẻ"),
+            new("EWallet", "Ví điện tử")
         ];
 
         StatusFilterOptions =
         [
-            new OrderFilterOption("All", "Tất cả trạng thái"),
-            new OrderFilterOption("Paid", "Đã thanh toán"),
-            new OrderFilterOption("PartiallyRefunded", "Hoàn một phần"),
-            new OrderFilterOption("Cancelled", "Đã hủy")
+            new("All", "Tất cả trạng thái"),
+            new("Paid", "Đã thanh toán"),
+            new("PartiallyRefunded", "Hoàn một phần"),
+            new("Cancelled", "Đã hủy")
         ];
 
         _selectedDateRangeOption = DateRangeOptions[0];
@@ -137,10 +132,10 @@ public sealed partial class AdminOrdersViewModel : ViewModelBase
         LoadData();
     }
 
-    public IReadOnlyList<OrderFilterOption> DateRangeOptions { get; }
-    public IReadOnlyList<OrderFilterOption> ChannelFilterOptions { get; }
-    public IReadOnlyList<OrderFilterOption> PaymentFilterOptions { get; }
-    public IReadOnlyList<OrderFilterOption> StatusFilterOptions { get; }
+    public IReadOnlyList<SelectOption<string>> DateRangeOptions { get; }
+    public IReadOnlyList<SelectOption<string>> ChannelFilterOptions { get; }
+    public IReadOnlyList<SelectOption<string>> PaymentFilterOptions { get; }
+    public IReadOnlyList<SelectOption<string>> StatusFilterOptions { get; }
 
     public ObservableCollection<AdminOrderSummaryRow> Orders { get; } = [];
     public ObservableCollection<OrderTicketDetailRow> SelectedOrderTickets { get; } = [];
@@ -160,7 +155,7 @@ public sealed partial class AdminOrdersViewModel : ViewModelBase
         }
     }
 
-    partial void OnSelectedDateRangeOptionChanged(OrderFilterOption? value)
+    partial void OnSelectedDateRangeOptionChanged(SelectOption<string>? value)
     {
         if (!_isResetting)
         {
@@ -168,7 +163,7 @@ public sealed partial class AdminOrdersViewModel : ViewModelBase
         }
     }
 
-    partial void OnSelectedChannelFilterOptionChanged(OrderFilterOption? value)
+    partial void OnSelectedChannelFilterOptionChanged(SelectOption<string>? value)
     {
         if (!_isResetting)
         {
@@ -176,7 +171,7 @@ public sealed partial class AdminOrdersViewModel : ViewModelBase
         }
     }
 
-    partial void OnSelectedPaymentFilterOptionChanged(OrderFilterOption? value)
+    partial void OnSelectedPaymentFilterOptionChanged(SelectOption<string>? value)
     {
         if (!_isResetting)
         {
@@ -184,7 +179,7 @@ public sealed partial class AdminOrdersViewModel : ViewModelBase
         }
     }
 
-    partial void OnSelectedStatusFilterOptionChanged(OrderFilterOption? value)
+    partial void OnSelectedStatusFilterOptionChanged(SelectOption<string>? value)
     {
         if (!_isResetting)
         {

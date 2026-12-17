@@ -55,8 +55,6 @@ public sealed record ShowtimeSeatRow
 
 public sealed record BookingCustomerSummary
 {
-    private static readonly CultureInfo ViCulture = CultureInfo.GetCultureInfo("vi-VN");
-
     public int CustomerId { get; init; }
     public int? UserId { get; init; }
     public string FullName { get; init; } = string.Empty;
@@ -66,15 +64,8 @@ public sealed record BookingCustomerSummary
     public decimal TotalSpent { get; init; }
     public string Tier { get; init; } = "Member";
 
-    public string TierDisplay => Tier switch
-    {
-        "Silver" => "Hạng Bạc (Silver)",
-        "Gold" => "Hạng Vàng (Gold)",
-        "Platinum" => "Bạch kim (Platinum)",
-        _ => "Thành viên (Member)"
-    };
-
-    public string LoyaltyPointsText => $"{LoyaltyPoints.ToString("N0", ViCulture)} điểm";
+    public string TierDisplay => FormatHelper.FormatTier(Tier);
+    public string LoyaltyPointsText => FormatHelper.FormatPoints(LoyaltyPoints);
     public string TotalSpentText => FormatHelper.FormatVnd(TotalSpent);
 }
 

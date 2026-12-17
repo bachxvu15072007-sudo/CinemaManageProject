@@ -8,16 +8,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Admin;
 
-public sealed record MovieStatusOption(string Value, string Label)
-{
-    public override string ToString() => Label;
-}
-
-public sealed record GenreFilterOption(int? GenreId, string Name)
-{
-    public override string ToString() => Name;
-}
-
 public sealed partial class GenreSelectionItem : ViewModelBase
 {
     [ObservableProperty]
@@ -47,13 +37,13 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
     private string _searchKeyword = string.Empty;
 
     [ObservableProperty]
-    private GenreFilterOption? _selectedGenreFilter;
+    private SelectOption<int?>? _selectedGenreFilter;
 
     [ObservableProperty]
     private string _selectedAgeRatingFilter = "Tất cả";
 
     [ObservableProperty]
-    private MovieStatusOption? _selectedStatusFilterOption;
+    private SelectOption<string>? _selectedStatusFilterOption;
 
     [ObservableProperty]
     private string _resultCountText = "0 phim";
@@ -88,7 +78,7 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
     private string _selectedAgeRating = "P";
 
     [ObservableProperty]
-    private MovieStatusOption? _selectedStatusOption;
+    private SelectOption<string>? _selectedStatusOption;
 
     [ObservableProperty]
     private string _newGenreName = string.Empty;
@@ -102,30 +92,22 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
     [ObservableProperty]
     private string _posterFileName = "Chưa chọn ảnh (JPG, PNG)";
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    private string? _errorMessage;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSuccess))]
-    private string? _successMessage;
-
     public AdminMoviesViewModel()
     {
         AgeRatingOptions = ["P", "K", "T13", "T16", "T18"];
         AgeRatingFilterOptions = ["Tất cả", "P", "K", "T13", "T16", "T18"];
         StatusOptions =
         [
-            new MovieStatusOption("NowShowing", "Đang chiếu"),
-            new MovieStatusOption("ComingSoon", "Sắp chiếu"),
-            new MovieStatusOption("Ended", "Ngừng chiếu")
+            new("NowShowing", "Đang chiếu"),
+            new("ComingSoon", "Sắp chiếu"),
+            new("Ended", "Ngừng chiếu")
         ];
         StatusFilterOptions =
         [
-            new MovieStatusOption("All", "Tất cả"),
-            new MovieStatusOption("NowShowing", "Đang chiếu"),
-            new MovieStatusOption("ComingSoon", "Sắp chiếu"),
-            new MovieStatusOption("Ended", "Ngừng chiếu")
+            new("All", "Tất cả"),
+            new("NowShowing", "Đang chiếu"),
+            new("ComingSoon", "Sắp chiếu"),
+            new("Ended", "Ngừng chiếu")
         ];
 
         _selectedStatusOption = StatusOptions[0];
@@ -135,12 +117,12 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
 
     public IReadOnlyList<string> AgeRatingOptions { get; }
     public IReadOnlyList<string> AgeRatingFilterOptions { get; }
-    public IReadOnlyList<MovieStatusOption> StatusOptions { get; }
-    public IReadOnlyList<MovieStatusOption> StatusFilterOptions { get; }
+    public IReadOnlyList<SelectOption<string>> StatusOptions { get; }
+    public IReadOnlyList<SelectOption<string>> StatusFilterOptions { get; }
 
     public ObservableCollection<AdminMovieRow> Movies { get; } = [];
     public ObservableCollection<GenreSelectionItem> GenreOptions { get; } = [];
-    public ObservableCollection<GenreFilterOption> GenreFilterOptions { get; } = [];
+    public ObservableCollection<SelectOption<int?>> GenreFilterOptions { get; } = [];
 
     public AdminMovieRow? SelectedMovie
     {
@@ -160,13 +142,11 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
     public string FormHeaderText => IsEditMode ? "Chỉnh sửa phim" : "Thêm phim mới";
     public string FormModeBadge => IsEditMode ? $"Mã #{_editingMovieId}" : "Thêm mới";
     public bool HasPoster => !string.IsNullOrWhiteSpace(_pendingPosterSourcePath) || !string.IsNullOrWhiteSpace(_posterPath);
-    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
-    public bool HasSuccess => !string.IsNullOrWhiteSpace(SuccessMessage);
 
     partial void OnSearchKeywordChanged(string value) { if (!_suppressFilters) ApplyFilter(); }
-    partial void OnSelectedGenreFilterChanged(GenreFilterOption? value) { if (!_suppressFilters) ApplyFilter(); }
+    partial void OnSelectedGenreFilterChanged(SelectOption<int?>? value) { if (!_suppressFilters) ApplyFilter(); }
     partial void OnSelectedAgeRatingFilterChanged(string value) { if (!_suppressFilters) ApplyFilter(); }
-    partial void OnSelectedStatusFilterOptionChanged(MovieStatusOption? value) { if (!_suppressFilters) ApplyFilter(); }
+    partial void OnSelectedStatusFilterOptionChanged(SelectOption<string>? value) { if (!_suppressFilters) ApplyFilter(); }
 
     public override void LoadData()
     {
@@ -272,7 +252,7 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
 
         int genreId = MovieData.InsertGenre(name);
         GenreOptions.Add(new GenreSelectionItem(genreId, name) { IsSelected = true });
-        GenreFilterOptions.Add(new GenreFilterOption(genreId, name));
+        GenreFilterOptions.Add(new(genreId, name));
         NewGenreName = string.Empty;
         SuccessMessage = $"Đã thêm thể loại \"{name}\".";
     }
@@ -338,21 +318,21 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
     private void RefreshGenres()
     {
         HashSet<int> checkedIds = GenreOptions.Where(g => g.IsSelected).Select(g => g.GenreId).ToHashSet();
-        int? activeFilterId = SelectedGenreFilter?.GenreId;
+        int? activeFilterId = SelectedGenreFilter?.Value;
 
         GenreOptions.Clear();
         GenreFilterOptions.Clear();
-        GenreFilterOptions.Add(new GenreFilterOption(null, "Tất cả"));
+        GenreFilterOptions.Add(new(null, "Tất cả"));
 
         foreach ((int id, string name) in MovieData.LoadAllGenres())
         {
             GenreOptions.Add(new GenreSelectionItem(id, name) { IsSelected = checkedIds.Contains(id) });
-            GenreFilterOptions.Add(new GenreFilterOption(id, name));
+            GenreFilterOptions.Add(new(id, name));
         }
 
         _suppressFilters = true;
         SelectedGenreFilter = activeFilterId.HasValue
-            ? GenreFilterOptions.FirstOrDefault(g => g.GenreId == activeFilterId.Value) ?? GenreFilterOptions[0]
+            ? GenreFilterOptions.FirstOrDefault(g => g.Value == activeFilterId.Value) ?? GenreFilterOptions[0]
             : GenreFilterOptions[0];
         _suppressFilters = false;
     }
@@ -361,7 +341,7 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
     {
         Movies.Clear();
         string keyword = (SearchKeyword ?? string.Empty).Trim();
-        int? genreId = SelectedGenreFilter?.GenreId;
+        int? genreId = SelectedGenreFilter?.Value;
         string age = SelectedAgeRatingFilter ?? "Tất cả";
         string status = SelectedStatusFilterOption?.Value ?? "All";
 
@@ -515,8 +495,6 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
         OnPropertyChanged(nameof(FormHeaderText));
         OnPropertyChanged(nameof(FormModeBadge));
     }
-
-    private void ClearMessages() { ErrorMessage = null; SuccessMessage = null; }
 
     private static bool ContainsKeyword(string? field, string keyword)
         => !string.IsNullOrEmpty(field) && field.Contains(keyword, StringComparison.OrdinalIgnoreCase);

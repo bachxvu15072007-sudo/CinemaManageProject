@@ -5,11 +5,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Admin;
 
-public sealed record UserFilterOption(string Value, string Label)
-{
-    public override string ToString() => Label;
-}
-
 /// <summary>
 /// ViewModel Quản lý Nhân sự &amp; Tài khoản (Staff + Customer, bảo vệ Admin gốc).
 /// </summary>
@@ -26,10 +21,10 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
     private string _searchKeyword = string.Empty;
 
     [ObservableProperty]
-    private UserFilterOption? _selectedRoleFilterOption;
+    private SelectOption<string>? _selectedRoleFilterOption;
 
     [ObservableProperty]
-    private UserFilterOption? _selectedStatusFilterOption;
+    private SelectOption<string>? _selectedStatusFilterOption;
 
     [ObservableProperty]
     private AdminUserRow? _selectedUser;
@@ -38,7 +33,7 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsCustomerFormMode))]
     [NotifyPropertyChangedFor(nameof(ShowMemberReadOnlyCard))]
     [NotifyPropertyChangedFor(nameof(PhoneFieldLabel))]
-    private UserFilterOption? _selectedFormRoleOption;
+    private SelectOption<string>? _selectedFormRoleOption;
 
     [ObservableProperty]
     private string _username = string.Empty;
@@ -73,36 +68,28 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
     [ObservableProperty]
     private string _resultCountText = "0 tài khoản";
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    private string? _errorMessage;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSuccess))]
-    private string? _successMessage;
-
     public AdminUsersViewModel()
     {
         RoleFilterOptions =
         [
-            new UserFilterOption("All", "Tất cả vai trò"),
-            new UserFilterOption("Staff", "Nhân viên"),
-            new UserFilterOption("Customer", "Khách hàng"),
-            new UserFilterOption("Admin", "Quản trị viên")
+            new("All", "Tất cả vai trò"),
+            new("Staff", "Nhân viên"),
+            new("Customer", "Khách hàng"),
+            new("Admin", "Quản trị viên")
         ];
 
         StatusFilterOptions =
         [
-            new UserFilterOption("All", "Tất cả trạng thái"),
-            new UserFilterOption("Active", "Hoạt động"),
-            new UserFilterOption("Locked", "Đã khóa")
+            new("All", "Tất cả trạng thái"),
+            new("Active", "Hoạt động"),
+            new("Locked", "Đã khóa")
         ];
 
         // Chỉ cho phép Admin tạo hoặc quản lý Staff & Customer (không bao giờ có Admin).
         RoleFormOptions =
         [
-            new UserFilterOption("Staff", "Nhân viên"),
-            new UserFilterOption("Customer", "Khách hàng")
+            new("Staff", "Nhân viên"),
+            new("Customer", "Khách hàng")
         ];
 
         _selectedRoleFilterOption = RoleFilterOptions[0];
@@ -114,14 +101,12 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
 
     public event Action? PasswordClearRequested;
 
-    public IReadOnlyList<UserFilterOption> RoleFilterOptions { get; }
-    public IReadOnlyList<UserFilterOption> StatusFilterOptions { get; }
-    public IReadOnlyList<UserFilterOption> RoleFormOptions { get; }
+    public IReadOnlyList<SelectOption<string>> RoleFilterOptions { get; }
+    public IReadOnlyList<SelectOption<string>> StatusFilterOptions { get; }
+    public IReadOnlyList<SelectOption<string>> RoleFormOptions { get; }
 
     public ObservableCollection<AdminUserRow> Users { get; } = [];
 
-    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
-    public bool HasSuccess => !string.IsNullOrWhiteSpace(SuccessMessage);
     public bool HasNoUsers => Users.Count == 0;
 
     public bool IsEditMode => _editingUserId.HasValue;
@@ -181,7 +166,7 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
         }
     }
 
-    partial void OnSelectedRoleFilterOptionChanged(UserFilterOption? value)
+    partial void OnSelectedRoleFilterOptionChanged(SelectOption<string>? value)
     {
         if (!_isResettingFilters)
         {
@@ -189,7 +174,7 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
         }
     }
 
-    partial void OnSelectedStatusFilterOptionChanged(UserFilterOption? value)
+    partial void OnSelectedStatusFilterOptionChanged(SelectOption<string>? value)
     {
         if (!_isResettingFilters)
         {
@@ -239,8 +224,7 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
     {
         if (clearMessages)
         {
-            ErrorMessage = null;
-            SuccessMessage = null;
+            ClearMessages();
         }
 
         _editingUserId = null;
@@ -268,8 +252,7 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
 
     public void ResetForm()
     {
-        ErrorMessage = null;
-        SuccessMessage = null;
+        ClearMessages();
 
         if (SelectedUser is not null)
         {
@@ -283,8 +266,7 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
 
     public void SaveUser(string? newPassword)
     {
-        ErrorMessage = null;
-        SuccessMessage = null;
+        ClearMessages();
 
         if (IsProtectedAdmin)
         {
@@ -343,8 +325,7 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
 
     public void ToggleSelectedUserActive()
     {
-        ErrorMessage = null;
-        SuccessMessage = null;
+        ClearMessages();
 
         if (SelectedUser is null)
         {
@@ -371,8 +352,7 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
     public bool CanDeleteSelectedUser(out string summary)
     {
         summary = string.Empty;
-        ErrorMessage = null;
-        SuccessMessage = null;
+        ClearMessages();
 
         if (SelectedUser is null)
         {
@@ -406,8 +386,7 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
 
     public void DeleteSelectedUser()
     {
-        ErrorMessage = null;
-        SuccessMessage = null;
+        ClearMessages();
 
         if (SelectedUser is null)
         {
@@ -526,8 +505,7 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
     {
         if (clearMessages)
         {
-            ErrorMessage = null;
-            SuccessMessage = null;
+            ClearMessages();
         }
 
         _editingUserId = user.UserId;

@@ -55,7 +55,6 @@ public sealed partial class BookingSeatCellItem : ViewModelBase
     public decimal UnitPrice { get; }
 
     public bool IsCouple => SeatType == "Couple";
-    public bool IsSelectable => IsActive && !IsBooked;
 
     public string VisualState => !IsActive
         ? "Maintenance"
@@ -73,4 +72,79 @@ public sealed partial class BookingSeatCellItem : ViewModelBase
         : IsBooked
             ? $"{SeatCode} • Đã có khách đặt"
             : $"{SeatCode} • {SeatTypeDisplay} • {UnitPriceText}";
+}
+
+/// <summary>
+/// Các hàm phụ trợ nạp sơ đồ ghế và chọn/bỏ chọn ghế dùng chung cho Staff POS và Customer Self-Booking.
+/// </summary>
+public static class BookingSeatSelectionHelper
+{
+    public static void LoadSeatRows(OpenShowtimeOption showtime, ICollection<BookingSeatRowGroup> seatRows)
+    {
+        seatRows.Clear();
+
+        List<ShowtimeSeatRow> rows = BookingData.LoadShowtimeSeatMap(showtime.ShowtimeId);
+        foreach (IGrouping<int, ShowtimeSeatRow> group in rows.GroupBy(r => r.RowIndex).OrderBy(g => g.Key))
+        {
+            string label = group.First().RowLabel;
+            IEnumerable<BookingSeatCellItem> cells = group.Select(r => new BookingSeatCellItem(
+                r,
+                BookingData.CalculateSeatUnitPrice(showtime.BaseTicketPrice, showtime.RoomSurcharge, r.PriceMultiplier)));
+            seatRows.Add(new BookingSeatRowGroup(label, cells));
+        }
+    }
+
+    public static bool ToggleSeat(
+        BookingSeatCellItem? seat,
+        ICollection<BookingSeatCellItem> selectedSeats,
+        string maintenanceSuffix,
+        string bookedSuffix,
+        string maxLimitMessage,
+        out string? errorMessage)
+    {
+        errorMessage = null;
+        if (seat is null)
+        {
+            return false;
+        }
+
+        if (!seat.IsActive)
+        {
+            errorMessage = $"Ghế {seat.SeatCode} đang bảo trì, {maintenanceSuffix}.";
+            return false;
+        }
+
+        if (seat.IsBooked)
+        {
+            errorMessage = $"Ghế {seat.SeatCode} {bookedSuffix} ở suất chiếu này.";
+            return false;
+        }
+
+        if (seat.IsSelected)
+        {
+            seat.IsSelected = false;
+            selectedSeats.Remove(seat);
+            return true;
+        }
+
+        if (selectedSeats.Count >= BookingData.MaxSeatsPerOrder)
+        {
+            errorMessage = maxLimitMessage;
+            return false;
+        }
+
+        seat.IsSelected = true;
+        selectedSeats.Add(seat);
+        return true;
+    }
+
+    public static void ClearSelectedSeats(ICollection<BookingSeatCellItem> selectedSeats)
+    {
+        foreach (BookingSeatCellItem seat in selectedSeats)
+        {
+            seat.IsSelected = false;
+        }
+
+        selectedSeats.Clear();
+    }
 }
