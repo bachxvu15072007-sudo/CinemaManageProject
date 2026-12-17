@@ -20,61 +20,63 @@
         <!-- ==================== SIDEBAR TRÁI ==================== -->
         <Border x:Name="SidebarPanel"
                 Grid.Column="0"
-                Width="244"
+                Width="240"
                 Visibility="{Binding IsSidebarOpen, Converter={StaticResource BoolToVis}}"
-                Background="#0F1011"
-                BorderBrush="#23252A"
+                Background="#12110F"
+                BorderBrush="#18EFE9DE"
                 BorderThickness="0,0,1,0"
-                Padding="16,18">
+                Padding="16">
             <DockPanel LastChildFill="True">
                 <!-- LOGO & VAI TRÒ -->
-                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,22">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,12">
-                        <Border Background="#5E6AD2"
-                                Width="36" Height="36"
-                                CornerRadius="8"
-                                Margin="0,0,10,0">
-                            <ui:SymbolIcon Symbol="MoviesAndTv24"
-                                           FontSize="19"
-                                           Foreground="#FFFFFF"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center" />
-                        </Border>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="CINEVERSE"
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,24">
+                    <Border Background="#262421"
+                            BorderBrush="#4DE5A93C"
+                            BorderThickness="1"
+                            Width="32" Height="32"
+                            CornerRadius="8"
+                            Margin="0,0,12,0">
+                        <ui:SymbolIcon Symbol="MoviesAndTv24"
                                        FontSize="16"
-                                       FontWeight="Bold" />
-                            <Border Style="{StaticResource BadgeBorderStyle}" Padding="8,2" Margin="0,2,0,0">
-                                <TextBlock Text="{Binding RoleDisplay}"
-                                           FontSize="11"
-                                           FontWeight="Bold"
-                                           Foreground="#5E6AD2" />
-                            </Border>
-                        </StackPanel>
+                                       Foreground="#E5A93C"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="CINEVERSE"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Foreground="#EFE9DE" />
+                        <TextBlock Text="{Binding RoleDisplay}"
+                                   FontSize="12"
+                                   Foreground="#948D82"
+                                   Margin="0,2,0,0" />
                     </StackPanel>
                 </StackPanel>
 
                 <!-- THÔNG TIN TÀI KHOẢN & ĐĂNG XUẤT -->
                 <Border DockPanel.Dock="Bottom"
-                        BorderBrush="#23252A"
+                        BorderBrush="#18EFE9DE"
                         BorderThickness="0,1,0,0"
-                        Padding="6,14,6,0"
-                        Margin="0,14,0,0">
+                        Padding="4,16,4,0"
+                        Margin="0,16,0,0">
                     <StackPanel>
                         <TextBlock Text="{Binding UserFullName}"
-                                   FontWeight="SemiBold"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   Foreground="#EFE9DE"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding UsernameDisplay}"
                                    Style="{StaticResource MutedCaptionTextStyle}"
                                    Margin="0,2,0,12" />
                         <Button Style="{StaticResource SecondaryButtonStyle}"
-                                Padding="12,8"
+                                Height="36"
+                                Padding="12,0"
                                 Click="OnLogoutClick">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <ui:SymbolIcon Symbol="SignOut24"
-                                               FontSize="15"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                               Margin="0,0,7,0"
+                                               FontSize="16"
+                                               Foreground="#AAA398"
+                                               Margin="0,0,8,0"
                                                VerticalAlignment="Center" />
                                 <TextBlock Text="Đăng xuất"
                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -92,11 +94,13 @@
                                     Tag="{Binding ActiveTag}"
                                     Margin="0,0,0,4"
                                     Click="OnSelectMenuClick">
-                                <StackPanel Orientation="Horizontal">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <ui:SymbolIcon Symbol="{Binding IconSymbol}"
+                                                   Width="20"
                                                    FontSize="16"
                                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                                   Margin="0,0,10,0"
+                                                   Margin="0,0,8,0"
+                                                   HorizontalAlignment="Center"
                                                    VerticalAlignment="Center" />
                                     <TextBlock Text="{Binding Label}"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -110,27 +114,27 @@
         </Border>
 
         <!-- ==================== VÙNG NỘI DUNG BÊN PHẢI ==================== -->
-        <Grid Grid.Column="1">
+        <Grid Grid.Column="1" Background="#161513">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
+                <RowDefinition Height="56" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
             <!-- TOPBAR -->
             <Border Grid.Row="0"
-                    Background="#0F1011"
-                    BorderBrush="#23252A"
+                    Background="#12110F"
+                    BorderBrush="#18EFE9DE"
                     BorderThickness="0,0,0,1"
-                    Padding="20,12,24,12">
+                    Padding="16,0,24,0">
                 <DockPanel LastChildFill="False">
                     <Button x:Name="SidebarToggleButton"
                             DockPanel.Dock="Left"
                             ToolTip="{Binding SidebarToggleToolTip}"
                             Style="{StaticResource GhostButtonStyle}"
-                            Width="34"
-                            Height="34"
+                            Width="36"
+                            Height="36"
                             Padding="0"
-                            Margin="0,0,10,0"
+                            Margin="0,0,8,0"
                             HorizontalContentAlignment="Center"
                             VerticalContentAlignment="Center"
                             VerticalAlignment="Center"
@@ -142,22 +146,26 @@
 
                     <TextBlock DockPanel.Dock="Left"
                                Text="{Binding PageTitle}"
-                               FontSize="16"
-                               FontWeight="SemiBold"
+                               FontSize="15"
+                               FontWeight="Medium"
+                               Foreground="#EFE9DE"
                                VerticalAlignment="Center" />
 
                     <Button DockPanel.Dock="Right"
                             Style="{StaticResource SecondaryButtonStyle}"
-                            Padding="12,7"
+                            Height="32"
+                            MinHeight="32"
+                            Padding="12,0"
+                            VerticalAlignment="Center"
                             Click="OnRefreshClick">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <ui:SymbolIcon Symbol="ArrowSync24"
                                            FontSize="14"
-                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                           Margin="0,0,6,0"
+                                           Foreground="#AAA398"
+                                           Margin="0,0,8,0"
                                            VerticalAlignment="Center" />
                             <TextBlock Text="Làm mới"
-                                       FontSize="13"
+                                       FontSize="12"
                                        Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
@@ -165,29 +173,16 @@
                 </DockPanel>
             </Border>
 
-            <!-- HỌA TIẾT DẢI PHIM CHÌM -->
-            <ui:SymbolIcon Grid.Row="1"
-                           Symbol="Filmstrip24"
-                           FontSize="190"
-                           Foreground="#5E6AD2"
-                           Opacity="0.045"
-                           HorizontalAlignment="Right"
-                           VerticalAlignment="Bottom"
-                           Margin="0,0,18,12"
-                           IsHitTestVisible="False">
-                <ui:SymbolIcon.RenderTransform>
-                    <RotateTransform Angle="-14" CenterX="95" CenterY="95" />
-                </ui:SymbolIcon.RenderTransform>
-            </ui:SymbolIcon>
-
-            <!-- DASHBOARD THEO VAI TRÒ -->
+            <!-- NỘI DUNG MÀN HÌNH CON -->
             <ScrollViewer x:Name="MainScrollViewer"
                           Grid.Row="1"
                           Background="Transparent"
                           VerticalScrollBarVisibility="Auto"
                           Padding="24"
                           PreviewMouseWheel="OnMainScrollPreviewMouseWheel">
-                <ContentControl x:Name="DashboardHost" />
+                <ContentControl x:Name="DashboardHost"
+                                MaxWidth="1480"
+                                HorizontalAlignment="Stretch" />
             </ScrollViewer>
         </Grid>
     </Grid>

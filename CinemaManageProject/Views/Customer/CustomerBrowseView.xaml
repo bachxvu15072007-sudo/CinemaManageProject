@@ -5,115 +5,128 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
-             d:DesignWidth="988"
+             d:DesignWidth="1000"
              d:DesignHeight="1120"
-             d:Background="#09090B">
+             d:Background="#161513">
 
     <StackPanel>
-        <!-- HEADER -->
+        <!-- HEADER PHỤ -->
         <Grid Margin="0,0,0,16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0">
-                <TextBlock Text="Phim &amp; Lịch chiếu — Đặt vé Trực tuyến"
-                           Style="{StaticResource PageTitleTextStyle}"
-                           Margin="0,0,0,4" />
-                <TextBlock Text="Chọn phim, chọn suất chiếu bên trái, chọn ghế phòng chiếu và xác nhận đặt vé ngay bên dưới."
-                           Style="{StaticResource MutedCaptionTextStyle}" />
-            </StackPanel>
-            <Border Grid.Column="1"
-                    Style="{StaticResource BadgeBorderStyle}"
-                    VerticalAlignment="Center"
-                    Padding="12,6">
-                <TextBlock Text="{Binding MemberHeaderText}" FontSize="12" FontWeight="SemiBold" Foreground="#A5B4FC" />
-            </Border>
+            <TextBlock Grid.Column="0"
+                       Text="Chọn phim, suất chiếu, ghế ngồi và xác nhận đặt vé trực tuyến"
+                       Style="{StaticResource MutedCaptionTextStyle}"
+                       VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1"
+                       Text="{Binding MemberHeaderText}"
+                       FontSize="12"
+                       Foreground="#AAA398"
+                       Typography.NumeralAlignment="Tabular"
+                       VerticalAlignment="Center"
+                       Margin="16,0,0,0" />
         </Grid>
 
         <!-- THÔNG BÁO -->
         <Border Visibility="{Binding HasError, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
-                Background="#24C10007" BorderBrush="#FFC9C9" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
-            <TextBlock Text="{Binding ErrorMessage}" Foreground="#FFC9C9" FontSize="12" TextWrapping="Wrap" />
+                Style="{StaticResource ErrorBannerBorderStyle}">
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="#F5B4B6" FontSize="12" TextWrapping="Wrap" />
         </Border>
         <Border Visibility="{Binding HasSuccess, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
-                Background="#22166534" BorderBrush="#A4F4CF" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
-            <TextBlock Text="{Binding SuccessMessage}" Foreground="#A4F4CF" FontSize="12" TextWrapping="Wrap" />
+                Style="{StaticResource SuccessBannerBorderStyle}">
+            <TextBlock Text="{Binding SuccessMessage}" Foreground="#4CC38A" FontSize="12" TextWrapping="Wrap" />
         </Border>
+
+        <!-- CUỐNG XÁC NHẬN ĐẶT VÉ -->
         <Border Visibility="{Binding HasLastBooking, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
-                Background="#1B1E2E" BorderBrush="#5E6AD2" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,14">
+                Style="{StaticResource CardBorderStyle}"
+                BorderBrush="#59E5A93C"
+                Margin="0,0,0,16">
             <StackPanel>
-                <TextBlock Text="XÁC NHẬN ĐẶT VÉ TRỰC TUYẾN" FontSize="10" FontWeight="Bold" Foreground="#A5B4FC" Margin="0,0,0,4" />
-                <TextBlock Text="{Binding LastBookingSummary}" FontSize="12" Foreground="#FAFAFA" TextWrapping="Wrap" />
+                <TextBlock Text="Xác nhận đặt vé trực tuyến" FontSize="12" FontWeight="Medium" Foreground="#E5A93C" />
+                <Control Style="{StaticResource TicketStubDividerStyle}" Margin="0,8" />
+                <TextBlock Text="{Binding LastBookingSummary}" FontSize="13" Foreground="#EFE9DE" Typography.NumeralAlignment="Tabular" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
 
-        <!-- BƯỚC 1: CHỌN PHIM -->
+        <!-- 1. CHỌN PHIM -->
         <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16">
             <StackPanel>
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="165" />
+                        <ColumnDefinition Width="168" />
                         <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="195" />
+                        <ColumnDefinition Width="220" />
                         <ColumnDefinition Width="8" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
                     <WrapPanel Grid.Column="0" VerticalAlignment="Center">
-                        <Button Content="Đang chiếu" Tag="{Binding NowShowingTag}" Style="{StaticResource FilterChipButtonStyle}" Margin="0,0,6,0" Click="OnFilterNowShowingClick" />
-                        <Button Content="Sắp chiếu" Tag="{Binding ComingSoonTag}" Style="{StaticResource FilterChipButtonStyle}" Margin="0,0,6,0" Click="OnFilterComingSoonClick" />
+                        <Button Content="Đang chiếu" Tag="{Binding NowShowingTag}" Style="{StaticResource FilterChipButtonStyle}" Margin="0,0,8,0" Click="OnFilterNowShowingClick" />
+                        <Button Content="Sắp chiếu" Tag="{Binding ComingSoonTag}" Style="{StaticResource FilterChipButtonStyle}" Margin="0,0,8,0" Click="OnFilterComingSoonClick" />
                         <Button Content="Tất cả" Tag="{Binding AllStatusTag}" Style="{StaticResource FilterChipButtonStyle}" Click="OnFilterAllClick" />
                     </WrapPanel>
 
                     <ComboBox Grid.Column="1"
                               Style="{StaticResource ModernComboBoxStyle}"
+                              Height="32"
+                              MinHeight="32"
                               FontSize="12"
-                              Padding="10,6"
+                              Padding="10,0"
                               ItemsSource="{Binding GenreOptions}"
                               SelectedItem="{Binding SelectedGenre, Mode=TwoWay}" />
 
-                    <TextBox Grid.Column="3"
-                             Style="{StaticResource ModernTextBoxStyle}"
-                             Padding="10,6"
-                             FontSize="12"
-                             Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}"
-                             ToolTip="Tìm theo tên phim, đạo diễn, thể loại..." />
+                    <ui:TextBox Grid.Column="3"
+                                Style="{StaticResource SearchTextBoxStyle}"
+                                Height="32"
+                                MinHeight="32"
+                                FontSize="12"
+                                PlaceholderText="Tìm phim, đạo diễn, thể loại"
+                                Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}">
+                        <ui:TextBox.Icon>
+                            <ui:SymbolIcon Symbol="Search24" FontSize="14" Foreground="#948D82" />
+                        </ui:TextBox.Icon>
+                    </ui:TextBox>
 
                     <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="ScrollLeftButton"
                                 Style="{StaticResource SecondaryButtonStyle}"
                                 Width="32" Height="32"
+                                MinHeight="32"
                                 Padding="0"
-                                Margin="0,0,6,0"
+                                Margin="0,0,4,0"
                                 ToolTip="Lướt sang trái"
                                 Click="OnScrollLeftClick">
-                            <ui:SymbolIcon Symbol="ChevronLeft24" FontSize="15" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                            <ui:SymbolIcon Symbol="ChevronLeft24" FontSize="16" Foreground="#AAA398" />
                         </Button>
                         <Button x:Name="ScrollRightButton"
                                 Style="{StaticResource SecondaryButtonStyle}"
                                 Width="32" Height="32"
+                                MinHeight="32"
                                 Padding="0"
                                 ToolTip="Lướt sang phải"
                                 Click="OnScrollRightClick">
-                            <ui:SymbolIcon Symbol="ChevronRight24" FontSize="15" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                            <ui:SymbolIcon Symbol="ChevronRight24" FontSize="16" Foreground="#AAA398" />
                         </Button>
                     </StackPanel>
                 </Grid>
 
-                <TextBlock Text="Không tìm thấy phim phù hợp bộ lọc hiện tại."
+                <TextBlock Text="Không tìm thấy phim phù hợp bộ lọc hiện tại"
                            Visibility="{Binding HasNoMovies, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
                            Style="{StaticResource MutedCaptionTextStyle}"
-                           Margin="0,6,0,6" />
+                           Margin="0,4" />
 
-                <!-- DẢI POSTER PHIM -->
+                <!-- DẢI POSTER PHIM THỐNG NHẤT -->
                 <ScrollViewer x:Name="PosterStripScrollViewer"
-                              HorizontalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Hidden"
                               VerticalScrollBarVisibility="Disabled"
+                              PanningMode="HorizontalOnly"
                               ScrollChanged="OnPosterStripScrollChanged"
                               PreviewMouseWheel="OnPosterStripPreviewMouseWheel"
-                              Margin="0,0,0,14">
+                              Margin="0,0,0,12">
                     <ItemsControl ItemsSource="{Binding Movies}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -125,21 +138,27 @@
                                 <Button Style="{StaticResource PosterCardButtonStyle}"
                                         Tag="{Binding ActiveTag}"
                                         Width="156"
-                                        Margin="0,0,10,12"
+                                        Margin="0,0,12,0"
                                         Click="OnSelectMovieClick">
-                                    <StackPanel>
-                                        <Border Height="175" Background="#0F1011" CornerRadius="6" ClipToBounds="True" Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="204" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Border Grid.Row="0" Background="#12110F" CornerRadius="6" ClipToBounds="True" Margin="0,0,0,8">
                                             <Grid>
-                                                <Image Source="{Binding PosterImage}" Stretch="UniformToFill" />
-                                                <Border VerticalAlignment="Top" HorizontalAlignment="Right" Margin="6" Background="#CC09090B" CornerRadius="4" Padding="6,2">
-                                                    <TextBlock Text="{Binding AgeRating}" FontSize="10" FontWeight="Bold" Foreground="#FEE685" />
+                                                <Image Source="{Binding PosterImage}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                <Border VerticalAlignment="Top" HorizontalAlignment="Right" Margin="6" Background="#D912110F" BorderBrush="#26EFE9DE" BorderThickness="1" CornerRadius="4" Padding="6,2">
+                                                    <TextBlock Text="{Binding AgeRating}" FontSize="11" FontWeight="Medium" Foreground="#EFE9DE" />
                                                 </Border>
                                             </Grid>
                                         </Border>
-                                        <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="#FAFAFA" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding ShowtimeBadgeText}" FontSize="11" Foreground="#A5B4FC" Margin="0,2,0,0" />
-                                        <TextBlock Text="{Binding PriceText}" FontSize="11" Foreground="#A1A1AA" />
-                                    </StackPanel>
+                                        <TextBlock Grid.Row="1" Text="{Binding Title}" FontSize="13" FontWeight="Medium" Foreground="#EFE9DE" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Row="2" Text="{Binding ShowtimeBadgeText}" FontSize="12" Foreground="#AAA398" Typography.NumeralAlignment="Tabular" Margin="0,2,0,0" />
+                                        <TextBlock Grid.Row="3" Text="{Binding PriceText}" FontSize="12" Foreground="#948D82" Typography.NumeralAlignment="Tabular" />
+                                    </Grid>
                                 </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -148,49 +167,59 @@
 
                 <!-- THÔNG TIN NGẮN PHIM ĐANG CHỌN -->
                 <Border Visibility="{Binding HasSelectedMovie, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
-                        Background="#18181B" BorderBrush="#23252A" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                        Style="{StaticResource SubCardBorderStyle}"
+                        Padding="16,12">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="{Binding SelectedMovie.Title}" FontSize="16" FontWeight="Bold" Foreground="#FAFAFA" TextWrapping="Wrap" />
-                            <TextBlock FontSize="12" Foreground="#A1A1AA" Margin="0,2,0,0" TextWrapping="Wrap">
+                            <TextBlock Text="{Binding SelectedMovie.Title}" FontSize="15" FontWeight="Medium" Foreground="#EFE9DE" TextWrapping="Wrap" />
+                            <TextBlock FontSize="12" Foreground="#AAA398" Margin="0,4,0,0" TextWrapping="Wrap">
                                 <Run Text="{Binding SelectedMovie.MetaLine, Mode=OneWay}" />
-                                <Run Text=" • " />
-                                <Run Text="{Binding SelectedMovie.GenresText, Mode=OneWay}" Foreground="#A5B4FC" />
+                                <Run Text=" · " Foreground="#948D82" />
+                                <Run Text="{Binding SelectedMovie.GenresText, Mode=OneWay}" Foreground="#EFE9DE" />
                             </TextBlock>
-                            <TextBlock Text="{Binding SelectedMovie.DescriptionText}" FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" Margin="0,5,0,0" />
+                            <TextBlock Text="{Binding SelectedMovie.DescriptionText}" FontSize="12" Foreground="#948D82" TextWrapping="Wrap" Margin="0,4,0,0" />
                         </StackPanel>
                         <Border Grid.Column="1" Style="{StaticResource BadgeBorderStyle}" VerticalAlignment="Top" Margin="12,0,0,0">
-                            <TextBlock Text="{Binding SelectedMovie.StatusDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="#A4F4CF" />
+                            <TextBlock Text="{Binding SelectedMovie.StatusDisplay}" FontSize="12" FontWeight="Medium">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="#4CC38A" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedMovie.Status}" Value="ComingSoon">
+                                                <Setter Property="Foreground" Value="#E5A93C" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </Border>
                     </Grid>
                 </Border>
             </StackPanel>
         </Border>
 
-        <!-- BƯỚC 2 & 3: TRÁI = CHỌN SUẤT CHIẾU MỞ BÁN | PHẢI = SƠ ĐỒ GHẾ (TRÊN) + TÓM TẮT VÉ (DƯỚI) -->
+        <!-- 2, 3, 4: SUẤT CHIẾU | SƠ ĐỒ GHẾ + TÓM TẮT -->
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="290" />
+                <ColumnDefinition Width="296" />
                 <ColumnDefinition Width="16" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- CỘT TRÁI: DANH SÁCH SUẤT CHIẾU MỞ BÁN -->
+            <!-- SUẤT CHIẾU MỞ BÁN -->
             <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top">
                 <StackPanel>
-                    <TextBlock Text="Suất chiếu mở bán"
-                               Style="{StaticResource SectionTitleTextStyle}"
-                               Margin="0,0,0,4" />
-                    <TextBlock Text="{Binding SelectedMovie.Title, FallbackValue='Chọn phim phía trên để xem lịch chiếu.'}"
+                    <TextBlock Text="Suất chiếu mở bán" Style="{StaticResource SectionTitleTextStyle}" Margin="0,0,0,4" />
+                    <TextBlock Text="{Binding SelectedMovie.Title, FallbackValue='Chọn phim phía trên để xem lịch chiếu'}"
                                Style="{StaticResource MutedCaptionTextStyle}"
                                TextWrapping="Wrap"
                                Margin="0,0,0,12" />
 
-                    <TextBlock Text="Phim này hiện chưa có suất chiếu mở bán. Hãy chọn một phim Đang chiếu khác phía trên."
+                    <TextBlock Text="Phim này hiện chưa có suất chiếu mở bán"
                                Visibility="{Binding HasNoMovieShowtimes, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
                                Style="{StaticResource MutedCaptionTextStyle}"
                                TextWrapping="Wrap" />
@@ -198,51 +227,53 @@
                     <ListBox Visibility="{Binding HasMovieShowtimes, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
                              ItemsSource="{Binding MovieShowtimes}"
                              SelectedItem="{Binding SelectedShowtime, Mode=TwoWay}"
-                             ItemContainerStyle="{StaticResource ShowtimeCardItemStyle}"
                              Background="Transparent"
                              BorderThickness="0"
                              Padding="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              MaxHeight="760">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource ShowtimeCardItemStyle}">
+                                <Setter Property="Margin" Value="0,0,12,8" />
+                            </Style>
+                        </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel>
-                                    <DockPanel Margin="0,0,0,6" LastChildFill="False">
+                                    <DockPanel Margin="0,0,0,4" LastChildFill="False">
                                         <TextBlock DockPanel.Dock="Left"
                                                    Text="{Binding TimeRangeDisplay}"
                                                    FontSize="14"
-                                                   FontWeight="Bold"
-                                                   Foreground="#FAFAFA"
+                                                   FontWeight="Medium"
+                                                   Foreground="#EFE9DE"
+                                                   Typography.NumeralAlignment="Tabular"
                                                    VerticalAlignment="Center" />
-                                        <Border DockPanel.Dock="Right"
-                                                Background="#141516"
-                                                BorderBrush="#2E303A"
-                                                BorderThickness="1"
-                                                CornerRadius="6"
-                                                Padding="7,2">
-                                            <TextBlock Text="{Binding ShowDateDisplay}"
-                                                       FontSize="11"
-                                                       Foreground="#A1A1AA" />
-                                        </Border>
+                                        <TextBlock DockPanel.Dock="Right"
+                                                   Text="{Binding ShowDateDisplay}"
+                                                   Style="{StaticResource MutedCaptionTextStyle}"
+                                                   Typography.NumeralAlignment="Tabular"
+                                                   VerticalAlignment="Center" />
                                     </DockPanel>
 
-                                    <TextBlock FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,0,0,6">
-                                        <Run Text="{Binding RoomName, Mode=OneWay}" Foreground="#E4E4E7" FontWeight="SemiBold" />
-                                        <Run Text=" • " Foreground="#71717A" />
-                                        <Run Text="{Binding Format, Mode=OneWay}" Foreground="#A1A1AA" />
+                                    <TextBlock FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,0,0,8">
+                                        <Run Text="{Binding RoomName, Mode=OneWay}" Foreground="#EFE9DE" />
+                                        <Run Text=" · " Foreground="#948D82" />
+                                        <Run Text="{Binding Format, Mode=OneWay}" Foreground="#AAA398" />
                                     </TextBlock>
 
                                     <DockPanel LastChildFill="False">
                                         <TextBlock DockPanel.Dock="Left"
                                                    Text="{Binding AvailabilityText}"
-                                                   FontSize="11"
-                                                   Foreground="#A4F4CF"
+                                                   FontSize="12"
+                                                   Foreground="#4CC38A"
+                                                   Typography.NumeralAlignment="Tabular"
                                                    VerticalAlignment="Center" />
                                         <TextBlock DockPanel.Dock="Right"
                                                    Text="{Binding StandardPriceText}"
                                                    FontSize="12"
-                                                   FontWeight="Bold"
-                                                   Foreground="#A5B4FC"
+                                                   FontWeight="Medium"
+                                                   Foreground="#EFE9DE"
+                                                   Typography.NumeralAlignment="Tabular"
                                                    VerticalAlignment="Center" />
                                     </DockPanel>
                                 </StackPanel>
@@ -252,67 +283,67 @@
                 </StackPanel>
             </Border>
 
-            <!-- CỘT PHẢI: SƠ ĐỒ PHÒNG/GHẾ (TRÊN) + TÓM TẮT ĐẶT VÉ (DƯỚI) -->
+            <!-- PHẢI: SƠ ĐỒ GHẾ & TÓM TẮT -->
             <StackPanel Grid.Column="2">
-                <!-- SƠ ĐỒ GHẾ -->
                 <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16">
                     <StackPanel>
                         <DockPanel Margin="0,0,0,4" LastChildFill="False">
                             <TextBlock DockPanel.Dock="Left"
                                        Text="{Binding SeatMapHeader}"
                                        Style="{StaticResource SectionTitleTextStyle}"
-                                       TextTrimming="CharacterEllipsis" />
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" />
                             <Button DockPanel.Dock="Right"
                                     Content="Bỏ chọn ghế"
                                     Style="{StaticResource GhostButtonStyle}"
-                                    Padding="10,4"
+                                    Height="32"
+                                    MinHeight="32"
+                                    Padding="12,0"
                                     FontSize="12"
                                     Click="OnClearSeatsClick" />
                         </DockPanel>
-                        <TextBlock Text="{Binding SeatMapSubtitle}" Style="{StaticResource MutedCaptionTextStyle}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                        <TextBlock Text="{Binding SeatMapSubtitle}" Style="{StaticResource MutedCaptionTextStyle}" Typography.NumeralAlignment="Tabular" TextWrapping="Wrap" Margin="0,0,0,12" />
 
-                        <WrapPanel Margin="0,0,0,14">
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                                <Border Width="14" Height="14" Background="#18181B" BorderBrush="#3F3F46" BorderThickness="1" CornerRadius="4" Margin="0,0,6,0" />
-                                <TextBlock Text="Thường" FontSize="11" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                        <WrapPanel Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,8">
+                                <Border Width="14" Height="14" Background="#262421" BorderBrush="#3B3833" BorderThickness="1" CornerRadius="4" Margin="0,0,6,0" />
+                                <TextBlock Text="Thường" FontSize="12" Foreground="#AAA398" VerticalAlignment="Center" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                                <Border Width="14" Height="14" Background="#265E6AD2" BorderBrush="#5E6AD2" BorderThickness="1" CornerRadius="4" Margin="0,0,6,0" />
-                                <TextBlock Text="VIP" FontSize="11" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,8">
+                                <Border Width="14" Height="14" Background="#2A2316" BorderBrush="#9C7529" BorderThickness="1" CornerRadius="4" Margin="0,0,6,0" />
+                                <TextBlock Text="VIP" FontSize="12" Foreground="#AAA398" VerticalAlignment="Center" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                                <Border Width="24" Height="14" Background="#2B193D" BorderBrush="#A855F7" BorderThickness="1" CornerRadius="4" Margin="0,0,6,0" />
-                                <TextBlock Text="Ghế Đôi" FontSize="11" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,8">
+                                <Border Width="24" Height="14" Background="#281F1C" BorderBrush="#A86A54" BorderThickness="1" CornerRadius="4" Margin="0,0,6,0" />
+                                <TextBlock Text="Ghế đôi" FontSize="12" Foreground="#AAA398" VerticalAlignment="Center" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                                <Border Width="14" Height="14" Background="#5E6AD2" BorderBrush="#FFFFFF" BorderThickness="1" CornerRadius="4" Margin="0,0,6,0" />
-                                <TextBlock Text="Đang chọn" FontSize="11" Foreground="#FAFAFA" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,8">
+                                <Border Width="14" Height="14" Background="#E5A93C" BorderBrush="#EFE9DE" BorderThickness="1" CornerRadius="4" Margin="0,0,6,0" />
+                                <TextBlock Text="Đang chọn" FontSize="12" Foreground="#EFE9DE" VerticalAlignment="Center" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                                <Border Width="14" Height="14" Background="#27272A" BorderBrush="#3F3F46" BorderThickness="1" CornerRadius="4" Margin="0,0,6,0" />
-                                <TextBlock Text="Đã đặt" FontSize="11" Foreground="#71717A" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,8">
+                                <Border Width="14" Height="14" Background="#181715" BorderBrush="#262421" BorderThickness="1" CornerRadius="4" Margin="0,0,6,0" />
+                                <TextBlock Text="Đã đặt" FontSize="12" Foreground="#948D82" VerticalAlignment="Center" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <Border Width="14" Height="14" Background="#26C70036" BorderBrush="#E11D48" BorderThickness="1" CornerRadius="4" Margin="0,0,6,0" />
-                                <TextBlock Text="Bảo trì" FontSize="11" Foreground="#FDA4AF" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <Border Width="14" Height="14" Background="#2B1818" BorderBrush="#A8383B" BorderThickness="1" CornerRadius="4" Margin="0,0,6,0" />
+                                <TextBlock Text="Bảo trì" FontSize="12" Foreground="#AAA398" VerticalAlignment="Center" />
                             </StackPanel>
                         </WrapPanel>
 
-                        <Border Background="#18181B" BorderBrush="#3F3F46" BorderThickness="0,2,0,0" CornerRadius="6" Padding="16,6" Margin="20,0,20,16">
-                            <TextBlock Text="MÀN HÌNH CHIẾU" FontSize="11" FontWeight="SemiBold" Foreground="#A1A1AA" HorizontalAlignment="Center" />
-                        </Border>
+                        <Control Style="{StaticResource CurvedCinemaScreenStyle}" />
 
                         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" MaxHeight="440">
                             <ItemsControl ItemsSource="{Binding SeatRows}" HorizontalAlignment="Center">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Grid Margin="0,1">
+                                        <Grid Margin="0,2">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="24" />
-                                                <ColumnDefinition Width="6" />
+                                                <ColumnDefinition Width="8" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding RowLabel}" FontSize="12" FontWeight="SemiBold" Foreground="#71717A" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="0" Text="{Binding RowLabel}" FontSize="12" FontWeight="Medium" Foreground="#948D82" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             <ItemsControl Grid.Column="2" ItemsSource="{Binding Seats}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
@@ -336,10 +367,10 @@
                     </StackPanel>
                 </Border>
 
-                <!-- TÓM TẮT ĐẶT VÉ ONLINE (NẰM DƯỚI CHỌN GHẾ) -->
+                <!-- TÓM TẮT ĐẶT VÉ -->
                 <Border Style="{StaticResource CardBorderStyle}">
                     <StackPanel>
-                        <TextBlock Text="Tóm tắt Đặt vé Online"
+                        <TextBlock Text="Tóm tắt đặt vé"
                                    Style="{StaticResource SectionTitleTextStyle}"
                                    Margin="0,0,0,12" />
 
@@ -347,15 +378,14 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="270" />
+                                <ColumnDefinition Width="280" />
                             </Grid.ColumnDefinitions>
 
-                            <!-- TRÁI: GHẾ ĐÃ CHỌN + ĐIỂM + PTTT + GHI CHÚ -->
                             <StackPanel Grid.Column="0">
-                                <Border Background="#18181B" BorderBrush="#23252A" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
+                                <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,0,12">
                                     <StackPanel>
-                                        <TextBlock Text="GHẾ ĐÃ CHỌN" FontSize="10" FontWeight="Bold" Foreground="#A1A1AA" Margin="0,0,0,4" />
-                                        <TextBlock Text="{Binding SelectedSeatsText}" FontSize="12" Foreground="#FAFAFA" TextWrapping="Wrap" />
+                                        <TextBlock Text="Ghế đã chọn" Style="{StaticResource MutedCaptionTextStyle}" Margin="0,0,0,4" />
+                                        <TextBlock Text="{Binding SelectedSeatsText}" FontSize="13" Foreground="#EFE9DE" Typography.NumeralAlignment="Tabular" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </Border>
 
@@ -366,69 +396,56 @@
                                         <ColumnDefinition Width="8" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBox Grid.Column="0"
-                                             Style="{StaticResource ModernTextBoxStyle}"
-                                             Padding="10,6"
-                                             FontSize="13"
-                                             Text="{Binding PointsToUseText, UpdateSourceTrigger=PropertyChanged}" />
-                                    <Button Grid.Column="2"
-                                            Content="Dùng tối đa"
-                                            Style="{StaticResource SecondaryButtonStyle}"
-                                            Padding="12,7"
-                                            FontSize="12"
-                                            Click="OnApplyMaxPointsClick" />
+                                    <TextBox Grid.Column="0" Style="{StaticResource ModernTextBoxStyle}" Height="36" Text="{Binding PointsToUseText, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Button Grid.Column="2" Content="Dùng tối đa" Style="{StaticResource SecondaryButtonStyle}" Click="OnApplyMaxPointsClick" />
                                 </Grid>
-                                <TextBlock Text="{Binding PointsHintText}" FontSize="11" Foreground="#A1A1AA" TextWrapping="Wrap" Margin="0,0,0,12" />
+                                <TextBlock Text="{Binding PointsHintText}" Style="{StaticResource MutedCaptionTextStyle}" Typography.NumeralAlignment="Tabular" TextWrapping="Wrap" Margin="0,0,0,12" />
 
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="12" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
                                         <TextBlock Text="Phương thức thanh toán" Style="{StaticResource FieldLabelTextStyle}" />
-                                        <ComboBox Style="{StaticResource ModernComboBoxStyle}"
-                                                  ItemsSource="{Binding PaymentOptions}"
-                                                  SelectedItem="{Binding SelectedPaymentMethod, Mode=TwoWay}" />
+                                        <ComboBox Style="{StaticResource ModernComboBoxStyle}" Height="36" ItemsSource="{Binding PaymentOptions}" SelectedItem="{Binding SelectedPaymentMethod, Mode=TwoWay}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Text="Ghi chú (tùy chọn)" Style="{StaticResource FieldLabelTextStyle}" />
-                                        <TextBox Style="{StaticResource ModernTextBoxStyle}"
-                                                 Padding="10,7"
-                                                 FontSize="13"
-                                                 Text="{Binding OrderNote, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBox Style="{StaticResource ModernTextBoxStyle}" Height="36" Text="{Binding OrderNote, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                 </Grid>
                             </StackPanel>
 
-                            <!-- PHẢI: TỔNG TIỀN + NÚT XÁC NHẬN -->
-                            <StackPanel Grid.Column="2" VerticalAlignment="Stretch">
-                                <Border Background="#18181B" BorderBrush="#23252A" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,12">
+                            <StackPanel Grid.Column="2">
+                                <Border Style="{StaticResource SubCardBorderStyle}" Padding="16" Margin="0,0,0,12">
                                     <StackPanel>
-                                        <DockPanel Margin="0,0,0,6">
-                                            <TextBlock DockPanel.Dock="Left" Text="Tạm tính:" FontSize="12" Foreground="#A1A1AA" />
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding SubTotalText}" FontSize="12" Foreground="#FAFAFA" HorizontalAlignment="Right" />
-                                        </DockPanel>
-                                        <DockPanel Margin="0,0,0,6">
-                                            <TextBlock DockPanel.Dock="Left" Text="Giảm điểm thưởng:" FontSize="12" Foreground="#A1A1AA" />
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding DiscountText}" FontSize="12" Foreground="#A4F4CF" HorizontalAlignment="Right" />
+                                        <DockPanel Margin="0,0,0,8">
+                                            <TextBlock DockPanel.Dock="Left" Text="Tạm tính" FontSize="12" Foreground="#AAA398" />
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding SubTotalText}" FontSize="12" Foreground="#EFE9DE" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right" />
                                         </DockPanel>
                                         <DockPanel Margin="0,0,0,8">
-                                            <TextBlock DockPanel.Dock="Left" Text="Điểm tích dự kiến:" FontSize="12" Foreground="#A1A1AA" />
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding EstimatedPointsText}" FontSize="12" Foreground="#FEE685" HorizontalAlignment="Right" />
+                                            <TextBlock DockPanel.Dock="Left" Text="Giảm điểm thưởng" FontSize="12" Foreground="#AAA398" />
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding DiscountText}" FontSize="12" Foreground="#4CC38A" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right" />
                                         </DockPanel>
-                                        <Border Height="1" Background="#23252A" Margin="0,0,0,10" />
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Left" Text="THANH TOÁN:" FontSize="13" FontWeight="Bold" Foreground="#FAFAFA" VerticalAlignment="Center" />
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding TotalAmountText}" FontSize="18" FontWeight="Bold" Foreground="#5E6AD2" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock DockPanel.Dock="Left" Text="Điểm tích dự kiến" FontSize="12" Foreground="#AAA398" />
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding EstimatedPointsText}" FontSize="12" Foreground="#E5A93C" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right" />
+                                        </DockPanel>
+
+                                        <Control Style="{StaticResource TicketStubInnerDividerStyle}" />
+
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Left" Text="Thanh toán" FontSize="13" FontWeight="Medium" Foreground="#EFE9DE" VerticalAlignment="Center" />
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding TotalAmountText}" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="20" FontWeight="Medium" Foreground="#E5A93C" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                         </DockPanel>
                                     </StackPanel>
                                 </Border>
 
-                                <Button Content="Xác nhận Đặt vé"
+                                <Button Content="Xác nhận đặt vé"
                                         Style="{StaticResource PrimaryButtonStyle}"
-                                        Padding="16,11"
+                                        Height="40"
                                         IsEnabled="{Binding CanBook}"
                                         Click="OnConfirmBookingClick" />
                             </StackPanel>

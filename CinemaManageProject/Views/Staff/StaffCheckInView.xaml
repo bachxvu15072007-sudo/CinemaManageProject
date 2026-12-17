@@ -1,63 +1,60 @@
 <UserControl x:Class="CinemaManageProject.Views.Staff.StaffCheckInView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
-             d:DesignWidth="988"
+             d:DesignWidth="1000"
              d:DesignHeight="860"
-             d:Background="#09090B">
+             d:Background="#161513">
 
     <StackPanel>
-        <!-- HEADER -->
-        <StackPanel Margin="0,0,0,16">
-            <TextBlock Text="Soát vé Check-in"
-                       Style="{StaticResource PageTitleTextStyle}"
-                       Margin="0,0,0,4" />
-            <TextBlock Text="Quét hoặc nhập mã vé (TicketCode), đối chiếu phòng/ghế/suất chiếu và xác nhận khách vào phòng."
-                       Style="{StaticResource MutedCaptionTextStyle}" />
-        </StackPanel>
+        <!-- MÔ TẢ NGẮN -->
+        <TextBlock Text="Quét hoặc nhập mã vé, đối chiếu phòng, ghế và xác nhận khách vào phòng"
+                   Style="{StaticResource MutedCaptionTextStyle}"
+                   Margin="0,0,0,16" />
 
         <!-- 4 KPI SOÁT VÉ -->
         <Grid Margin="0,0,0,16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="16" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="16" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="16" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Padding="14">
+            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Padding="16">
                 <StackPanel>
-                    <TextBlock Text="VÉ CHỜ SOÁT" FontSize="11" FontWeight="SemiBold" Foreground="#A1A1AA" />
-                    <TextBlock Text="{Binding PendingCountText}" FontSize="20" FontWeight="Bold" Foreground="#FEE685" Margin="0,6,0,2" />
-                    <TextBlock Text="Trạng thái Booked" Style="{StaticResource MutedCaptionTextStyle}" />
+                    <TextBlock Text="Vé chờ soát" Style="{StaticResource KpiLabelTextStyle}" />
+                    <TextBlock Text="{Binding PendingCountText}" Style="{StaticResource KpiAccentValueTextStyle}" />
+                    <TextBlock Text="Chưa vào phòng" Style="{StaticResource MutedCaptionTextStyle}" />
                 </StackPanel>
             </Border>
 
-            <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Padding="14">
+            <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Padding="16">
                 <StackPanel>
-                    <TextBlock Text="CHECK-IN HÔM NAY" FontSize="11" FontWeight="SemiBold" Foreground="#A1A1AA" />
-                    <TextBlock Text="{Binding CheckedInTodayText}" FontSize="20" FontWeight="Bold" Foreground="#A4F4CF" Margin="0,6,0,2" />
+                    <TextBlock Text="Check-in hôm nay" Style="{StaticResource KpiLabelTextStyle}" />
+                    <TextBlock Text="{Binding CheckedInTodayText}" Style="{StaticResource KpiValueTextStyle}" />
                     <TextBlock Text="Ghi nhận trong ngày" Style="{StaticResource MutedCaptionTextStyle}" />
                 </StackPanel>
             </Border>
 
-            <Border Grid.Column="4" Style="{StaticResource CardBorderStyle}" Padding="14">
+            <Border Grid.Column="4" Style="{StaticResource CardBorderStyle}" Padding="16">
                 <StackPanel>
-                    <TextBlock Text="TỔNG ĐÃ CHECK-IN" FontSize="11" FontWeight="SemiBold" Foreground="#A1A1AA" />
-                    <TextBlock Text="{Binding CheckedInTotalText}" FontSize="20" FontWeight="Bold" Foreground="#5E6AD2" Margin="0,6,0,2" />
+                    <TextBlock Text="Tổng đã check-in" Style="{StaticResource KpiLabelTextStyle}" />
+                    <TextBlock Text="{Binding CheckedInTotalText}" Style="{StaticResource KpiValueTextStyle}" />
                     <TextBlock Text="Toàn bộ lịch sử" Style="{StaticResource MutedCaptionTextStyle}" />
                 </StackPanel>
             </Border>
 
-            <Border Grid.Column="6" Style="{StaticResource CardBorderStyle}" Padding="14">
+            <Border Grid.Column="6" Style="{StaticResource CardBorderStyle}" Padding="16">
                 <StackPanel>
-                    <TextBlock Text="VÉ ĐÃ HỦY" FontSize="11" FontWeight="SemiBold" Foreground="#A1A1AA" />
-                    <TextBlock Text="{Binding CancelledCountText}" FontSize="20" FontWeight="Bold" Foreground="#FDA4AF" Margin="0,6,0,2" />
+                    <TextBlock Text="Vé đã hủy" Style="{StaticResource KpiLabelTextStyle}" />
+                    <TextBlock Text="{Binding CancelledCountText}" Style="{StaticResource KpiValueTextStyle}" />
                     <TextBlock Text="Không hợp lệ vào rạp" Style="{StaticResource MutedCaptionTextStyle}" />
                 </StackPanel>
             </Border>
@@ -65,36 +62,25 @@
 
         <!-- THÔNG BÁO -->
         <Border Visibility="{Binding HasError, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
-                Background="#24C10007"
-                BorderBrush="#FFC9C9"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="12,10"
-                Margin="0,0,0,12">
-            <TextBlock Text="{Binding ErrorMessage}" Foreground="#FFC9C9" FontSize="12" TextWrapping="Wrap" />
+                Style="{StaticResource ErrorBannerBorderStyle}">
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="#F5B4B6" FontSize="12" TextWrapping="Wrap" />
         </Border>
-
         <Border Visibility="{Binding HasSuccess, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
-                Background="#22166534"
-                BorderBrush="#A4F4CF"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="12,10"
-                Margin="0,0,0,12">
-            <TextBlock Text="{Binding SuccessMessage}" Foreground="#A4F4CF" FontSize="12" TextWrapping="Wrap" />
+                Style="{StaticResource SuccessBannerBorderStyle}">
+            <TextBlock Text="{Binding SuccessMessage}" Foreground="#4CC38A" FontSize="12" TextWrapping="Wrap" />
         </Border>
 
         <!-- KHUNG TRA CỨU & XÁC NHẬN MÃ VÉ -->
         <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16">
             <StackPanel>
-                <TextBlock Text="Tra cứu &amp; Xác nhận Check-in"
+                <TextBlock Text="Tra cứu và xác nhận check-in"
                            Style="{StaticResource SectionTitleTextStyle}"
                            Margin="0,0,0,12" />
 
-                <Grid Margin="0,0,0,14">
+                <Grid Margin="0,0,0,16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="8" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="8" />
                         <ColumnDefinition Width="Auto" />
@@ -102,17 +88,21 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <TextBox Grid.Column="0"
-                             Style="{StaticResource ModernTextBoxStyle}"
-                             Text="{Binding TicketCodeInput, UpdateSourceTrigger=PropertyChanged}"
-                             KeyDown="OnTicketCodeKeyDown"
-                             ToolTip="Nhập mã vé (ví dụ: VE-KHACH101) rồi bấm Enter hoặc Tra cứu" />
+                    <ui:TextBox Grid.Column="0"
+                                Style="{StaticResource SearchTextBoxStyle}"
+                                PlaceholderText="Nhập mã vé (vd: VE-KHACH101) rồi bấm Enter"
+                                Text="{Binding TicketCodeInput, UpdateSourceTrigger=PropertyChanged}"
+                                KeyDown="OnTicketCodeKeyDown">
+                        <ui:TextBox.Icon>
+                            <ui:SymbolIcon Symbol="TicketDiagonal24" FontSize="16" Foreground="#948D82" />
+                        </ui:TextBox.Icon>
+                    </ui:TextBox>
                     <Button Grid.Column="2"
-                            Content="Tra cứu mã vé"
+                            Content="Tra cứu"
                             Style="{StaticResource SecondaryButtonStyle}"
                             Click="OnLookupClick" />
                     <Button Grid.Column="4"
-                            Content="Xác nhận Check-in"
+                            Content="Xác nhận check-in"
                             Style="{StaticResource PrimaryButtonStyle}"
                             IsEnabled="{Binding CanConfirmCheckIn}"
                             Click="OnConfirmCheckInClick" />
@@ -122,27 +112,27 @@
                             Click="OnClearClick" />
                 </Grid>
 
-                <!-- THẺ CHI TIẾT VÉ ĐANG KIỂM TRA -->
+                <!-- THẺ CHI TIẾT VÉ ĐANG KIỂM TRA (CUỐNG VÉ) -->
                 <Border Visibility="{Binding HasCurrentTicket, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
-                        Background="#18181B"
-                        BorderBrush="#2B2E38"
-                        BorderThickness="1"
-                        CornerRadius="10"
+                        Style="{StaticResource SubCardBorderStyle}"
                         Padding="16">
                     <StackPanel>
-                        <!-- BANNER TRẠNG THÁI HỢP LỆ / ĐÃ CHECK-IN / HỦY -->
+                        <!-- BANNER TRẠNG THÁI -->
                         <Border Visibility="{Binding IsCurrentValid, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
-                                Background="#22166534" BorderBrush="#A4F4CF" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,14">
-                            <TextBlock Text="{Binding CurrentTicket.ValidationSummary}" Foreground="#A4F4CF" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                Style="{StaticResource SuccessBannerBorderStyle}" Margin="0">
+                            <TextBlock Text="{Binding CurrentTicket.ValidationSummary}" Foreground="#4CC38A" FontSize="12" FontWeight="Medium" TextWrapping="Wrap" />
                         </Border>
                         <Border Visibility="{Binding IsCurrentAlreadyCheckedIn, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
-                                Background="#295E4500" BorderBrush="#FEE685" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,14">
-                            <TextBlock Text="{Binding CurrentTicket.ValidationSummary}" Foreground="#FEE685" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                Style="{StaticResource WarningBannerBorderStyle}" Margin="0">
+                            <TextBlock Text="{Binding CurrentTicket.ValidationSummary}" Foreground="#F2D399" FontSize="12" FontWeight="Medium" TextWrapping="Wrap" />
                         </Border>
                         <Border Visibility="{Binding IsCurrentBlocked, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
-                                Background="#24C10007" BorderBrush="#FFC9C9" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,14">
-                            <TextBlock Text="{Binding CurrentTicket.ValidationSummary}" Foreground="#FFC9C9" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                Style="{StaticResource ErrorBannerBorderStyle}" Margin="0">
+                            <TextBlock Text="{Binding CurrentTicket.ValidationSummary}" Foreground="#F5B4B6" FontSize="12" FontWeight="Medium" TextWrapping="Wrap" />
                         </Border>
+
+                        <!-- ĐƯỜNG XÉ CUỐNG VÉ -->
+                        <Control Style="{StaticResource TicketStubInnerDividerStyle}" />
 
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -154,28 +144,34 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="MÃ VÉ / HÓA ĐƠN" FontSize="10" FontWeight="Bold" Foreground="#71717A" />
-                                <TextBlock Text="{Binding CurrentTicket.TicketCode}" FontSize="18" FontWeight="Bold" Foreground="#FAFAFA" Margin="0,2,0,4" />
-                                <TextBlock FontSize="12" Foreground="#A1A1AA">
+                                <TextBlock Text="Mã vé và hóa đơn" Style="{StaticResource MutedCaptionTextStyle}" />
+                                <TextBlock Text="{Binding CurrentTicket.TicketCode}"
+                                           FontFamily="Segoe UI Variable Display, Segoe UI"
+                                           FontSize="20"
+                                           FontWeight="Medium"
+                                           Foreground="#EFE9DE"
+                                           Typography.NumeralAlignment="Tabular"
+                                           Margin="0,4,0,4" />
+                                <TextBlock FontSize="12" Foreground="#AAA398" Typography.NumeralAlignment="Tabular">
                                     <Run Text="Hóa đơn: " />
-                                    <Run Text="{Binding CurrentTicket.OrderCode, Mode=OneWay}" Foreground="#FAFAFA" />
+                                    <Run Text="{Binding CurrentTicket.OrderCode, Mode=OneWay}" Foreground="#EFE9DE" />
                                 </TextBlock>
-                                <TextBlock FontSize="12" Foreground="#A1A1AA" Margin="0,2,0,0">
+                                <TextBlock FontSize="12" Foreground="#AAA398" Typography.NumeralAlignment="Tabular" Margin="0,2,0,0">
                                     <Run Text="Giá vé: " />
-                                    <Run Text="{Binding CurrentTicket.UnitPriceText, Mode=OneWay}" Foreground="#5E6AD2" FontWeight="SemiBold" />
+                                    <Run Text="{Binding CurrentTicket.UnitPriceText, Mode=OneWay}" Foreground="#E5A93C" FontWeight="Medium" />
                                 </TextBlock>
                             </StackPanel>
 
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="PHIM &amp; SUẤT CHIẾU" FontSize="10" FontWeight="Bold" Foreground="#71717A" />
-                                <TextBlock Text="{Binding CurrentTicket.MovieTitle}" FontSize="15" FontWeight="Bold" Foreground="#FAFAFA" TextWrapping="Wrap" Margin="0,2,0,4" />
-                                <TextBlock FontSize="12" Foreground="#A1A1AA">
-                                    <Run Text="{Binding CurrentTicket.StartTimeDisplay, Mode=OneWay}" Foreground="#FAFAFA" />
-                                    <Run Text=" • " />
+                                <TextBlock Text="Phim và suất chiếu" Style="{StaticResource MutedCaptionTextStyle}" />
+                                <TextBlock Text="{Binding CurrentTicket.MovieTitle}" FontSize="15" FontWeight="Medium" Foreground="#EFE9DE" TextWrapping="Wrap" Margin="0,4,0,4" />
+                                <TextBlock FontSize="12" Foreground="#AAA398" Typography.NumeralAlignment="Tabular">
+                                    <Run Text="{Binding CurrentTicket.StartTimeDisplay, Mode=OneWay}" Foreground="#EFE9DE" />
+                                    <Run Text=" · " />
                                     <Run Text="{Binding CurrentTicket.Format, Mode=OneWay}" />
                                 </TextBlock>
-                                <TextBlock FontSize="12" Foreground="#A1A1AA" Margin="0,2,0,0">
-                                    <Run Text="{Binding CurrentTicket.RoomAndSeat, Mode=OneWay}" Foreground="#FAFAFA" FontWeight="SemiBold" />
+                                <TextBlock FontSize="12" Foreground="#AAA398" Margin="0,2,0,0">
+                                    <Run Text="{Binding CurrentTicket.RoomAndSeat, Mode=OneWay}" Foreground="#EFE9DE" FontWeight="Medium" />
                                     <Run Text=" (" />
                                     <Run Text="{Binding CurrentTicket.SeatTypeDisplay, Mode=OneWay}" />
                                     <Run Text=")" />
@@ -183,17 +179,17 @@
                             </StackPanel>
 
                             <StackPanel Grid.Column="4">
-                                <TextBlock Text="KHÁCH HÀNG &amp; TRẠNG THÁI" FontSize="10" FontWeight="Bold" Foreground="#71717A" />
-                                <TextBlock Text="{Binding CurrentTicket.CustomerName}" FontSize="14" FontWeight="SemiBold" Foreground="#FAFAFA" Margin="0,2,0,2" />
-                                <TextBlock Text="{Binding CurrentTicket.CustomerPhone}" FontSize="12" Foreground="#A1A1AA" Margin="0,0,0,4" />
-                                <TextBlock FontSize="12" Foreground="#A1A1AA">
+                                <TextBlock Text="Khách hàng và trạng thái" Style="{StaticResource MutedCaptionTextStyle}" />
+                                <TextBlock Text="{Binding CurrentTicket.CustomerName}" FontSize="14" FontWeight="Medium" Foreground="#EFE9DE" Margin="0,4,0,2" />
+                                <TextBlock Text="{Binding CurrentTicket.CustomerPhone}" Style="{StaticResource MutedCaptionTextStyle}" Typography.NumeralAlignment="Tabular" Margin="0,0,0,4" />
+                                <TextBlock FontSize="12" Foreground="#AAA398">
                                     <Run Text="Trạng thái: " />
-                                    <Run Text="{Binding CurrentTicket.StatusDisplay, Mode=OneWay}" Foreground="#FAFAFA" FontWeight="SemiBold" />
+                                    <Run Text="{Binding CurrentTicket.StatusDisplay, Mode=OneWay}" Foreground="#EFE9DE" FontWeight="Medium" />
                                 </TextBlock>
-                                <TextBlock FontSize="11" Foreground="#71717A" Margin="0,2,0,0">
+                                <TextBlock Style="{StaticResource MutedCaptionTextStyle}" Typography.NumeralAlignment="Tabular" Margin="0,2,0,0">
                                     <Run Text="Soát lúc: " />
                                     <Run Text="{Binding CurrentTicket.CheckedInAtDisplay, Mode=OneWay}" />
-                                    <Run Text=" • NV: " />
+                                    <Run Text=" · NV: " />
                                     <Run Text="{Binding CurrentTicket.CheckedInByDisplay, Mode=OneWay}" />
                                 </TextBlock>
                             </StackPanel>
@@ -209,6 +205,7 @@
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="260" />
                     </Grid.ColumnDefinitions>
                     <WrapPanel Grid.Column="0" VerticalAlignment="Center">
@@ -217,29 +214,36 @@
                         <Button Content="Đã hủy" Tag="{Binding CancelledFilterTag}" Style="{StaticResource FilterChipButtonStyle}" Margin="0,0,8,0" Click="OnFilterCancelledClick" />
                         <Button Content="Tất cả" Tag="{Binding AllFilterTag}" Style="{StaticResource FilterChipButtonStyle}" Click="OnFilterAllClick" />
                     </WrapPanel>
-                    <TextBox Grid.Column="1"
-                             Style="{StaticResource ModernTextBoxStyle}"
-                             Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}"
-                             ToolTip="Lọc theo mã vé, mã đơn, phim, ghế, khách hàng..." />
+                    <ui:TextBox Grid.Column="2"
+                                Style="{StaticResource SearchTextBoxStyle}"
+                                Height="32"
+                                MinHeight="32"
+                                FontSize="12"
+                                PlaceholderText="Tìm mã vé, phim, ghế, khách"
+                                Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}">
+                        <ui:TextBox.Icon>
+                            <ui:SymbolIcon Symbol="Search24" FontSize="14" Foreground="#948D82" />
+                        </ui:TextBox.Icon>
+                    </ui:TextBox>
                 </Grid>
 
-                <TextBlock Text="Không có vé nào khớp bộ lọc hiện tại."
+                <TextBlock Text="Không có vé phù hợp bộ lọc hiện tại"
                            Visibility="{Binding HasNoFilteredTickets, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
                            Style="{StaticResource MutedCaptionTextStyle}"
-                           Margin="0,8,0,8" />
+                           Margin="0,8" />
 
                 <DataGrid Style="{StaticResource CompactDataGridStyle}"
                           ItemsSource="{Binding FilteredTickets}"
                           SelectedItem="{Binding SelectedQueueTicket, Mode=TwoWay}"
                           MaxHeight="340">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Mã vé" Binding="{Binding TicketCode}" Width="130" MinWidth="115" ElementStyle="{StaticResource EllipsisCellTextStyle}" />
-                        <DataGridTextColumn Header="Phim" Binding="{Binding MovieTitle}" Width="*" MinWidth="150" ElementStyle="{StaticResource EllipsisCellTextStyle}" />
-                        <DataGridTextColumn Header="Phòng &amp; Ghế" Binding="{Binding RoomAndSeat}" Width="155" MinWidth="135" ElementStyle="{StaticResource EllipsisCellTextStyle}" />
-                        <DataGridTextColumn Header="Suất chiếu" Binding="{Binding StartTimeDisplay}" Width="116" MinWidth="105" />
-                        <DataGridTextColumn Header="Khách hàng" Binding="{Binding CustomerName}" Width="130" MinWidth="110" ElementStyle="{StaticResource EllipsisCellTextStyle}" />
-                        <DataGridTextColumn Header="Trạng thái" Binding="{Binding StatusDisplay}" Width="98" MinWidth="90" />
-                        <DataGridTextColumn Header="Check-in lúc" Binding="{Binding CheckedInAtDisplay}" Width="116" MinWidth="105" />
+                        <DataGridTextColumn Header="Mã vé" Binding="{Binding TicketCode}" Width="128" MinWidth="112" ElementStyle="{StaticResource TabularCellTextStyle}" />
+                        <DataGridTextColumn Header="Phim" Binding="{Binding MovieTitle}" Width="*" MinWidth="156" ElementStyle="{StaticResource EllipsisCellTextStyle}" />
+                        <DataGridTextColumn Header="Phòng và ghế" Binding="{Binding RoomAndSeat}" Width="152" MinWidth="132" ElementStyle="{StaticResource EllipsisCellTextStyle}" />
+                        <DataGridTextColumn Header="Suất chiếu" Binding="{Binding StartTimeDisplay}" Width="116" MinWidth="104" ElementStyle="{StaticResource TabularCellTextStyle}" />
+                        <DataGridTextColumn Header="Khách hàng" Binding="{Binding CustomerName}" Width="128" MinWidth="108" ElementStyle="{StaticResource EllipsisCellTextStyle}" />
+                        <DataGridTextColumn Header="Trạng thái" Binding="{Binding StatusDisplay}" Width="100" MinWidth="88" />
+                        <DataGridTextColumn Header="Check-in lúc" Binding="{Binding CheckedInAtDisplay}" Width="116" MinWidth="104" ElementStyle="{StaticResource TabularCellTextStyle}" />
                     </DataGrid.Columns>
                 </DataGrid>
             </StackPanel>

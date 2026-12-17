@@ -7,122 +7,91 @@
         mc:Ignorable="d"
         Style="{StaticResource CinemaWindowStyle}"
         Title="CINEVERSE CINEMA — Đăng nhập"
-        Width="470"
+        Width="448"
         SizeToContent="Height"
-        MinHeight="540"
+        MinHeight="520"
         ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen">
 
-    <Grid Margin="24">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
-        <!-- HỌA TIẾT CUỘN PHIM CHÌM -->
-        <ui:SymbolIcon Grid.RowSpan="2"
-                       Symbol="Filmstrip24"
-                       FontSize="128"
-                       Foreground="#5E6AD2"
-                       Opacity="0.06"
-                       HorizontalAlignment="Right"
-                       VerticalAlignment="Bottom"
-                       Margin="0,0,-10,-10"
-                       IsHitTestVisible="False">
-            <ui:SymbolIcon.RenderTransform>
-                <RotateTransform Angle="-14" CenterX="64" CenterY="64" />
-            </ui:SymbolIcon.RenderTransform>
-        </ui:SymbolIcon>
-
+    <StackPanel Margin="24">
         <!-- HEADER LOGO -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,18" LastChildFill="False">
-            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                <Border Background="#5E6AD2"
-                        Width="38" Height="38"
-                        CornerRadius="8"
-                        Margin="0,0,12,0">
-                    <ui:SymbolIcon Symbol="MoviesAndTv24"
-                                   FontSize="20"
-                                   Foreground="#FFFFFF"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" />
-                </Border>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="CINEVERSE CINEMA"
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,20">
+            <Border Background="#262421"
+                    BorderBrush="#4DE5A93C"
+                    BorderThickness="1"
+                    Width="36" Height="36"
+                    CornerRadius="8"
+                    Margin="0,0,12,0">
+                <ui:SymbolIcon Symbol="MoviesAndTv24"
                                FontSize="16"
-                               FontWeight="Bold" />
-                    <TextBlock Text="Hệ thống Quản lý &amp; Đặt vé Rạp phim"
-                               Style="{StaticResource MutedCaptionTextStyle}" />
-                </StackPanel>
+                               Foreground="#E5A93C"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="CINEVERSE CINEMA"
+                           FontSize="15"
+                           FontWeight="SemiBold"
+                           Foreground="#EFE9DE" />
+                <TextBlock Text="Quản lý rạp chiếu và đặt vé"
+                           Style="{StaticResource MutedCaptionTextStyle}"
+                           Margin="0,2,0,0" />
             </StackPanel>
-        </DockPanel>
+        </StackPanel>
 
         <!-- CARD CHÍNH -->
-        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="24">
+        <Border Style="{StaticResource CardBorderStyle}" Padding="24">
             <StackPanel>
                 <!-- THÔNG BÁO LỖI -->
                 <Border Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"
-                        Background="#24C10007"
-                        BorderBrush="#FFC9C9"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="12,10"
+                        Style="{StaticResource ErrorBannerBorderStyle}"
                         Margin="0,0,0,16">
                     <TextBlock Text="{Binding ErrorMessage}"
-                               Foreground="#FFC9C9"
+                               Foreground="#F5B4B6"
                                FontSize="12"
                                TextWrapping="Wrap" />
                 </Border>
 
                 <!-- FORM ĐĂNG NHẬP -->
                 <StackPanel Visibility="{Binding IsLoginMode, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="Đăng nhập tài khoản"
+                    <TextBlock Text="Đăng nhập"
                                Style="{StaticResource PageTitleTextStyle}"
-                               HorizontalAlignment="Center"
-                               FontSize="20"
                                Margin="0,0,0,4" />
-                    <TextBlock Text="Đăng nhập bằng tài khoản Admin, Staff hoặc Khách hàng để vào bảng điều khiển."
+                    <TextBlock Text="Dùng tài khoản quản trị, nhân viên hoặc hội viên để tiếp tục"
                                Style="{StaticResource MutedCaptionTextStyle}"
-                               HorizontalAlignment="Center"
-                               TextAlignment="Center"
                                TextWrapping="Wrap"
-                               Margin="0,0,0,18" />
+                               Margin="0,0,0,20" />
 
-                    <TextBlock Text="Tên đăng nhập"
-                               FontSize="12"
-                               FontWeight="SemiBold"
-                               Foreground="#A1A1AA"
-                               Margin="0,0,0,6" />
+                    <TextBlock Text="Tên đăng nhập" Style="{StaticResource FieldLabelTextStyle}" />
                     <TextBox x:Name="UsernameTextBox"
                              Style="{StaticResource ModernTextBoxStyle}"
+                             Height="40"
                              Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
-                             Margin="0,0,0,14" />
+                             Margin="0,0,0,16" />
 
-                    <TextBlock Text="Mật khẩu"
-                               FontSize="12"
-                               FontWeight="SemiBold"
-                               Foreground="#A1A1AA"
-                               Margin="0,0,0,6" />
+                    <TextBlock Text="Mật khẩu" Style="{StaticResource FieldLabelTextStyle}" />
                     <PasswordBox x:Name="LoginPasswordBox"
                                  Style="{StaticResource ModernPasswordBoxStyle}"
+                                 Height="40"
                                  KeyDown="OnLoginPasswordKeyDown"
                                  Margin="0,0,0,20" />
 
                     <Button Content="Đăng nhập"
                             Style="{StaticResource PrimaryButtonStyle}"
+                            Height="40"
                             Click="OnLoginClick"
-                            Margin="0,0,0,12" />
+                            Margin="0,0,0,8" />
 
-                    <Button Content="Chưa có tài khoản? Đăng ký thành viên"
+                    <Button Content="Chưa có tài khoản? Đăng ký hội viên"
                             Style="{StaticResource GhostButtonStyle}"
                             Click="OnToggleModeClick"
-                            Margin="0,0,0,14" />
+                            Margin="0,0,0,16" />
 
-                    <Border BorderBrush="#23252A"
+                    <Border BorderBrush="#18EFE9DE"
                             BorderThickness="0,1,0,0"
-                            Padding="0,12,0,0">
+                            Padding="0,16,0,0">
                         <StackPanel>
-                            <TextBlock Text="Điền nhanh tài khoản mẫu để thử từng Dashboard:"
+                            <TextBlock Text="Điền nhanh tài khoản mẫu"
                                        Style="{StaticResource MutedCaptionTextStyle}"
                                        Margin="0,0,0,8" />
                             <Grid>
@@ -134,23 +103,29 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <Button Grid.Column="0"
-                                        Content="Admin"
+                                        Content="Quản trị"
                                         Style="{StaticResource SecondaryButtonStyle}"
-                                        Padding="8,7"
+                                        Height="32"
+                                        MinHeight="32"
+                                        Padding="8,0"
                                         FontSize="12"
                                         Tag="Admin"
                                         Click="OnFillDemoClick" />
                                 <Button Grid.Column="2"
-                                        Content="Staff"
+                                        Content="Nhân viên"
                                         Style="{StaticResource SecondaryButtonStyle}"
-                                        Padding="8,7"
+                                        Height="32"
+                                        MinHeight="32"
+                                        Padding="8,0"
                                         FontSize="12"
                                         Tag="Staff"
                                         Click="OnFillDemoClick" />
                                 <Button Grid.Column="4"
-                                        Content="Customer"
+                                        Content="Hội viên"
                                         Style="{StaticResource SecondaryButtonStyle}"
-                                        Padding="8,7"
+                                        Height="32"
+                                        MinHeight="32"
+                                        Padding="8,0"
                                         FontSize="12"
                                         Tag="Customer"
                                         Click="OnFillDemoClick" />
@@ -161,57 +136,72 @@
 
                 <!-- FORM ĐĂNG KÝ CUSTOMER -->
                 <StackPanel Visibility="{Binding IsRegisterMode, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="Đăng ký hội viên mới"
+                    <TextBlock Text="Đăng ký hội viên"
                                Style="{StaticResource PageTitleTextStyle}"
-                               FontSize="20"
                                Margin="0,0,0,4" />
-                    <TextBlock Text="Tạo tài khoản Khách hàng mới để đặt vé và tích điểm thành viên."
+                    <TextBlock Text="Tạo tài khoản mới để đặt vé và tích điểm thành viên"
                                Style="{StaticResource MutedCaptionTextStyle}"
                                TextWrapping="Wrap"
-                               Margin="0,0,0,16" />
+                               Margin="0,0,0,20" />
 
-                    <TextBlock Text="Họ và tên *" FontSize="12" FontWeight="SemiBold" Foreground="#A1A1AA" Margin="0,0,0,5" />
-                    <TextBox Style="{StaticResource ModernTextBoxStyle}" Text="{Binding RegFullName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+                    <TextBlock Text="Họ và tên *" Style="{StaticResource FieldLabelTextStyle}" />
+                    <TextBox Style="{StaticResource ModernTextBoxStyle}"
+                             Height="36"
+                             Text="{Binding RegFullName, UpdateSourceTrigger=PropertyChanged}"
+                             Margin="0,0,0,12" />
 
-                    <Grid Margin="0,0,0,10">
+                    <Grid Margin="0,0,0,12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="12" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="Số điện thoại *" FontSize="12" FontWeight="SemiBold" Foreground="#A1A1AA" Margin="0,0,0,5" />
-                            <TextBox Style="{StaticResource ModernTextBoxStyle}" Text="{Binding RegPhone, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="Số điện thoại *" Style="{StaticResource FieldLabelTextStyle}" />
+                            <TextBox Style="{StaticResource ModernTextBoxStyle}"
+                                     Height="36"
+                                     Text="{Binding RegPhone, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="Email" FontSize="12" FontWeight="SemiBold" Foreground="#A1A1AA" Margin="0,0,0,5" />
-                            <TextBox Style="{StaticResource ModernTextBoxStyle}" Text="{Binding RegEmail, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="Email" Style="{StaticResource FieldLabelTextStyle}" />
+                            <TextBox Style="{StaticResource ModernTextBoxStyle}"
+                                     Height="36"
+                                     Text="{Binding RegEmail, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
                     </Grid>
 
-                    <TextBlock Text="Tên đăng nhập *" FontSize="12" FontWeight="SemiBold" Foreground="#A1A1AA" Margin="0,0,0,5" />
-                    <TextBox Style="{StaticResource ModernTextBoxStyle}" Text="{Binding RegUsername, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+                    <TextBlock Text="Tên đăng nhập *" Style="{StaticResource FieldLabelTextStyle}" />
+                    <TextBox Style="{StaticResource ModernTextBoxStyle}"
+                             Height="36"
+                             Text="{Binding RegUsername, UpdateSourceTrigger=PropertyChanged}"
+                             Margin="0,0,0,12" />
 
-                    <Grid Margin="0,0,0,18">
+                    <Grid Margin="0,0,0,20">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="12" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="Mật khẩu *" FontSize="12" FontWeight="SemiBold" Foreground="#A1A1AA" Margin="0,0,0,5" />
-                            <PasswordBox x:Name="RegPasswordBox" Style="{StaticResource ModernPasswordBoxStyle}" />
+                            <TextBlock Text="Mật khẩu *" Style="{StaticResource FieldLabelTextStyle}" />
+                            <PasswordBox x:Name="RegPasswordBox"
+                                         Style="{StaticResource ModernPasswordBoxStyle}"
+                                         Height="36" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="Xác nhận *" FontSize="12" FontWeight="SemiBold" Foreground="#A1A1AA" Margin="0,0,0,5" />
-                            <PasswordBox x:Name="RegConfirmPasswordBox" Style="{StaticResource ModernPasswordBoxStyle}" KeyDown="OnRegisterPasswordKeyDown" />
+                            <TextBlock Text="Xác nhận *" Style="{StaticResource FieldLabelTextStyle}" />
+                            <PasswordBox x:Name="RegConfirmPasswordBox"
+                                         Style="{StaticResource ModernPasswordBoxStyle}"
+                                         Height="36"
+                                         KeyDown="OnRegisterPasswordKeyDown" />
                         </StackPanel>
                     </Grid>
 
-                    <Button Content="Tạo tài khoản &amp; Đăng nhập"
+                    <Button Content="Tạo tài khoản và đăng nhập"
                             Style="{StaticResource PrimaryButtonStyle}"
+                            Height="40"
                             Click="OnRegisterClick"
-                            Margin="0,0,0,10" />
+                            Margin="0,0,0,8" />
 
                     <Button Content="Đã có tài khoản? Quay lại đăng nhập"
                             Style="{StaticResource GhostButtonStyle}"
@@ -219,5 +209,5 @@
                 </StackPanel>
             </StackPanel>
         </Border>
-    </Grid>
+    </StackPanel>
 </Window>

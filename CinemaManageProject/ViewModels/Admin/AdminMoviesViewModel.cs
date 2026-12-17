@@ -158,7 +158,7 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
 
     public bool IsEditMode => _editingMovieId.HasValue;
     public string FormHeaderText => IsEditMode ? "Chỉnh sửa phim" : "Thêm phim mới";
-    public string FormModeBadge => IsEditMode ? $"MÃ #{_editingMovieId}" : "THÊM MỚI";
+    public string FormModeBadge => IsEditMode ? $"Mã #{_editingMovieId}" : "Thêm mới";
     public bool HasPoster => !string.IsNullOrWhiteSpace(_pendingPosterSourcePath) || !string.IsNullOrWhiteSpace(_posterPath);
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
     public bool HasSuccess => !string.IsNullOrWhiteSpace(SuccessMessage);

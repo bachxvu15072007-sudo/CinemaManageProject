@@ -138,7 +138,7 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
     public bool SelectedHasActiveTickets => _editingShowtimeId.HasValue && _selectedActiveTicketsCount > 0;
     public bool CanEditScheduleCore => !SelectedHasActiveTickets;
     public string FormHeaderText => IsEditMode ? "Chỉnh sửa suất chiếu" : "Thêm suất chiếu mới";
-    public string FormModeBadge => IsEditMode ? $"SUẤT #{_editingShowtimeId}" : "THÊM MỚI";
+    public string FormModeBadge => IsEditMode ? $"Suất #{_editingShowtimeId}" : "Thêm mới";
     public string ActiveTicketsNoticeText => SelectedHasActiveTickets
         ? $"Suất chiếu đã có {_selectedActiveTicketsCount} vé hiệu lực — chỉ được cập nhật trạng thái (khóa đổi phim, phòng và giờ chiếu)."
         : string.Empty;

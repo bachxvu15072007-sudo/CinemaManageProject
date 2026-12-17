@@ -56,9 +56,9 @@ public sealed partial class MainViewModel : ViewModelBase
         UsernameDisplay = $"@{user.Username}";
         RoleDisplay = user.Role switch
         {
-            UserRole.Admin => "ADMIN",
-            UserRole.Staff => "STAFF",
-            _ => "CUSTOMER"
+            UserRole.Admin => "Quản trị",
+            UserRole.Staff => "Nhân viên",
+            _ => "Hội viên"
         };
 
         BuildSidebar(user.Role);
@@ -150,27 +150,27 @@ public sealed partial class MainViewModel : ViewModelBase
         switch (role)
         {
             case UserRole.Admin:
-                PageTitle = "Dashboard Quản trị";
-                MenuItems.Add(new SidebarMenuItem("dashboard", "Dashboard Quản trị", true, SymbolRegular.Board24) { IsSelected = true });
-                MenuItems.Add(new SidebarMenuItem("movies", "Quản lý Phim", true, SymbolRegular.MoviesAndTv24));
-                MenuItems.Add(new SidebarMenuItem("rooms", "Phòng & Sơ đồ ghế", true, SymbolRegular.Desktop24));
-                MenuItems.Add(new SidebarMenuItem("showtimes", "Quản lý Lịch chiếu", true, SymbolRegular.Clock24));
-                MenuItems.Add(new SidebarMenuItem("orders", "Hóa đơn & Doanh thu", true, SymbolRegular.Receipt24));
-                MenuItems.Add(new SidebarMenuItem("users", "Nhân sự & Tài khoản", true, SymbolRegular.People24));
+                PageTitle = "Tổng quan";
+                MenuItems.Add(new SidebarMenuItem("dashboard", "Tổng quan", true, SymbolRegular.Board24) { IsSelected = true });
+                MenuItems.Add(new SidebarMenuItem("movies", "Phim & thể loại", true, SymbolRegular.MoviesAndTv24));
+                MenuItems.Add(new SidebarMenuItem("rooms", "Phòng & sơ đồ ghế", true, SymbolRegular.Desktop24));
+                MenuItems.Add(new SidebarMenuItem("showtimes", "Lịch chiếu", true, SymbolRegular.Clock24));
+                MenuItems.Add(new SidebarMenuItem("orders", "Hóa đơn & doanh thu", true, SymbolRegular.Receipt24));
+                MenuItems.Add(new SidebarMenuItem("users", "Nhân sự & tài khoản", true, SymbolRegular.People24));
                 break;
 
             case UserRole.Staff:
-                PageTitle = "Dashboard Quầy vé";
-                MenuItems.Add(new SidebarMenuItem("dashboard", "Dashboard Quầy vé", true, SymbolRegular.Board24) { IsSelected = true });
+                PageTitle = "Tổng quan quầy vé";
+                MenuItems.Add(new SidebarMenuItem("dashboard", "Tổng quan quầy vé", true, SymbolRegular.Board24) { IsSelected = true });
                 MenuItems.Add(new SidebarMenuItem("pos", "Bán vé tại quầy", true, SymbolRegular.TicketDiagonal24));
-                MenuItems.Add(new SidebarMenuItem("checkin", "Soát vé Check-in", true, SymbolRegular.CheckmarkCircle24));
-                MenuItems.Add(new SidebarMenuItem("customers", "Tra cứu Khách hàng", true, SymbolRegular.People24));
+                MenuItems.Add(new SidebarMenuItem("checkin", "Soát vé check-in", true, SymbolRegular.CheckmarkCircle24));
+                MenuItems.Add(new SidebarMenuItem("customers", "Khách hàng", true, SymbolRegular.People24));
                 break;
 
             default:
-                PageTitle = "Trang chủ Hội viên";
-                MenuItems.Add(new SidebarMenuItem("dashboard", "Trang chủ Hội viên", true, SymbolRegular.Board24) { IsSelected = true });
-                MenuItems.Add(new SidebarMenuItem("browse", "Phim & Lịch chiếu", true, SymbolRegular.Filmstrip24));
+                PageTitle = "Trang chủ";
+                MenuItems.Add(new SidebarMenuItem("dashboard", "Trang chủ", true, SymbolRegular.Board24) { IsSelected = true });
+                MenuItems.Add(new SidebarMenuItem("browse", "Phim & lịch chiếu", true, SymbolRegular.Filmstrip24));
                 MenuItems.Add(new SidebarMenuItem("mytickets", "Vé của tôi", true, SymbolRegular.TicketDiagonal24));
                 break;
         }

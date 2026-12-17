@@ -20,7 +20,8 @@ public sealed record AdminOrderRow(
     string Channel,
     string Payment,
     string TotalAmount,
-    string StatusDisplay);
+    string StatusDisplay,
+    string Status = "Paid");
 
 /// <summary>
 /// ViewModel cho Dashboard vai trò Admin: KPI toàn rạp, suất chiếu và hóa đơn gần đây.
@@ -80,7 +81,8 @@ public sealed partial class AdminDashboardViewModel : ViewModelBase
                 channel,
                 FormatHelper.FormatPaymentMethod(ord.PaymentMethod),
                 FormatHelper.FormatVnd(ord.TotalAmount),
-                FormatHelper.FormatStatusLabel(ord.Status)));
+                FormatHelper.FormatStatusLabel(ord.Status),
+                ord.Status));
         }
     }
 }
