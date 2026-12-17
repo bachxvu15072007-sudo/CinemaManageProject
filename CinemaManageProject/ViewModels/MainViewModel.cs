@@ -15,17 +15,15 @@ public sealed partial class SidebarMenuItem : ViewModelBase
     [NotifyPropertyChangedFor(nameof(ActiveTag))]
     private bool _isSelected;
 
-    public SidebarMenuItem(string key, string label, bool isAvailable, SymbolRegular iconSymbol = SymbolRegular.Board24)
+    public SidebarMenuItem(string key, string label, SymbolRegular iconSymbol = SymbolRegular.Board24)
     {
         Key = key;
         Label = label;
-        IsAvailable = isAvailable;
         IconSymbol = iconSymbol;
     }
 
     public string Key { get; }
     public string Label { get; }
-    public bool IsAvailable { get; }
     public SymbolRegular IconSymbol { get; }
     public string? ActiveTag => IsSelected ? "Active" : null;
 }
@@ -42,7 +40,6 @@ public sealed partial class MainViewModel : ViewModelBase
     private string _pageTitle = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SidebarToggleLabel))]
     [NotifyPropertyChangedFor(nameof(SidebarToggleSymbol))]
     [NotifyPropertyChangedFor(nameof(SidebarToggleToolTip))]
     private bool _isSidebarOpen = true;
@@ -69,7 +66,6 @@ public sealed partial class MainViewModel : ViewModelBase
     public string UsernameDisplay { get; }
     public string RoleDisplay { get; }
 
-    public string SidebarToggleLabel => IsSidebarOpen ? "‹" : "☰";
     public SymbolRegular SidebarToggleSymbol => IsSidebarOpen
         ? SymbolRegular.PanelLeftContract24
         : SymbolRegular.PanelLeftExpand24;
@@ -85,16 +81,6 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (item is null)
         {
-            return;
-        }
-
-        if (!item.IsAvailable)
-        {
-            System.Windows.MessageBox.Show(
-                $"Màn hình \"{item.Label}\" sẽ được viết ở bước tiếp theo.",
-                "CINEVERSE CINEMA",
-                System.Windows.MessageBoxButton.OK,
-                System.Windows.MessageBoxImage.Information);
             return;
         }
 
@@ -151,27 +137,27 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             case UserRole.Admin:
                 PageTitle = "Tổng quan";
-                MenuItems.Add(new SidebarMenuItem("dashboard", "Tổng quan", true, SymbolRegular.Board24) { IsSelected = true });
-                MenuItems.Add(new SidebarMenuItem("movies", "Phim & thể loại", true, SymbolRegular.MoviesAndTv24));
-                MenuItems.Add(new SidebarMenuItem("rooms", "Phòng & sơ đồ ghế", true, SymbolRegular.Desktop24));
-                MenuItems.Add(new SidebarMenuItem("showtimes", "Lịch chiếu", true, SymbolRegular.Clock24));
-                MenuItems.Add(new SidebarMenuItem("orders", "Hóa đơn & doanh thu", true, SymbolRegular.Receipt24));
-                MenuItems.Add(new SidebarMenuItem("users", "Nhân sự & tài khoản", true, SymbolRegular.People24));
+                MenuItems.Add(new SidebarMenuItem("dashboard", "Tổng quan", SymbolRegular.Board24) { IsSelected = true });
+                MenuItems.Add(new SidebarMenuItem("movies", "Phim & thể loại", SymbolRegular.MoviesAndTv24));
+                MenuItems.Add(new SidebarMenuItem("rooms", "Phòng & sơ đồ ghế", SymbolRegular.Desktop24));
+                MenuItems.Add(new SidebarMenuItem("showtimes", "Lịch chiếu", SymbolRegular.Clock24));
+                MenuItems.Add(new SidebarMenuItem("orders", "Hóa đơn & doanh thu", SymbolRegular.Receipt24));
+                MenuItems.Add(new SidebarMenuItem("users", "Nhân sự & tài khoản", SymbolRegular.People24));
                 break;
 
             case UserRole.Staff:
                 PageTitle = "Tổng quan quầy vé";
-                MenuItems.Add(new SidebarMenuItem("dashboard", "Tổng quan quầy vé", true, SymbolRegular.Board24) { IsSelected = true });
-                MenuItems.Add(new SidebarMenuItem("pos", "Bán vé tại quầy", true, SymbolRegular.TicketDiagonal24));
-                MenuItems.Add(new SidebarMenuItem("checkin", "Soát vé check-in", true, SymbolRegular.CheckmarkCircle24));
-                MenuItems.Add(new SidebarMenuItem("customers", "Khách hàng", true, SymbolRegular.People24));
+                MenuItems.Add(new SidebarMenuItem("dashboard", "Tổng quan quầy vé", SymbolRegular.Board24) { IsSelected = true });
+                MenuItems.Add(new SidebarMenuItem("pos", "Bán vé tại quầy", SymbolRegular.TicketDiagonal24));
+                MenuItems.Add(new SidebarMenuItem("checkin", "Soát vé check-in", SymbolRegular.CheckmarkCircle24));
+                MenuItems.Add(new SidebarMenuItem("customers", "Khách hàng", SymbolRegular.People24));
                 break;
 
             default:
                 PageTitle = "Trang chủ";
-                MenuItems.Add(new SidebarMenuItem("dashboard", "Trang chủ", true, SymbolRegular.Board24) { IsSelected = true });
-                MenuItems.Add(new SidebarMenuItem("browse", "Phim & lịch chiếu", true, SymbolRegular.Filmstrip24));
-                MenuItems.Add(new SidebarMenuItem("mytickets", "Vé của tôi", true, SymbolRegular.TicketDiagonal24));
+                MenuItems.Add(new SidebarMenuItem("dashboard", "Trang chủ", SymbolRegular.Board24) { IsSelected = true });
+                MenuItems.Add(new SidebarMenuItem("browse", "Phim & lịch chiếu", SymbolRegular.Filmstrip24));
+                MenuItems.Add(new SidebarMenuItem("mytickets", "Vé của tôi", SymbolRegular.TicketDiagonal24));
                 break;
         }
     }
