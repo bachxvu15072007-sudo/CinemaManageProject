@@ -1,6 +1,6 @@
 # CINEVERSE CINEMA (`CinemaManageProject`)
 
-Ứng dụng desktop quản lý rạp chiếu phim và đặt vé xây dựng bằng **WPF (.NET 10 Windows)**, **SQLite (`Microsoft.Data.Sqlite` + `Dapper`)**, **CommunityToolkit.Mvvm** và **WPF-UI** (Dark Theme Zinc).
+Ứng dụng desktop quản lý rạp chiếu phim và đặt vé xây dựng bằng **WPF (.NET 10 Windows)**, **SQLite (`Microsoft.Data.Sqlite` + `Dapper`)**, **CommunityToolkit.Mvvm** và **WPF-UI** (Dark Theme **Warm Charcoal & Marquee Amber**).
 
 ```text
 Views (WPF XAML / WPF-UI) <── Binding / Click ──> ViewModels (CommunityToolkit.Mvvm)
@@ -63,7 +63,7 @@ Hệ thống vận hành theo 3 vai trò (`Admin`, `Staff`, `Customer`) với tr
   - **`ViewModels/Customer/` (3):** Trang chủ Hội viên (dải poster + spotlight), Phim & Lịch chiếu (tự đặt vé online), Vé của tôi & Hủy vé.
 
 ### 6. `Views/` — Tầng Giao diện Người dùng (XAML & Code-behind)
-- **Công nghệ:** WPF XAML, Data Binding (`{Binding}`), `WPF-UI 4.3.0` (`<ui:SymbolIcon>` và style Dark Theme Zinc tập trung tại `Themes/Controls.xaml`), code-behind tối giản.
+- **Công nghệ:** WPF XAML, Data Binding (`{Binding}`), `WPF-UI 4.3.0` (`<ui:SymbolIcon>`, `<ui:TextBox>` có `PlaceholderText` và style Dark Theme Warm Charcoal & Marquee Amber tập trung tại `Themes/Controls.xaml`), `Segoe UI Variable` bật `tabular-nums`, code-behind tối giản.
 - **Tổng quát:** Gồm **15 màn hình** (30 tệp `.xaml` / `.xaml.cs`):
   - **Cửa sổ khung (`Views/`):** `LoginWindow` (Đăng nhập / Đăng ký + điền nhanh demo) và `MainWindow` (Sidebar đóng/mở gọn, Topbar làm mới/đăng xuất, `ContentControl` chuyển đổi 13 màn hình con và chuyển tiếp cuộn chuột mượt qua các danh sách lồng nhau).
   - **`Views/Admin/` (6), `Views/Staff/` (4), `Views/Customer/` (3):** Các `UserControl` tương ứng 1-1 với từng ViewModel; code-behind chỉ khởi tạo, chuyển tiếp sự kiện `Click`/`KeyDown`, chuyển tiếp `PasswordBox` và mở hộp thoại chọn tệp/xác nhận.
@@ -126,3 +126,9 @@ Khi chạy ứng dụng, tệp CSDL gốc `CinemaManageProject\Database\cinema.d
 | **Admin** | `admin` | `Admin@123` | Quản trị toàn rạp & xem KPI doanh thu |
 | **Staff** | `staff1` | `Staff@123` | Bán vé quầy, check-in, tra cứu hội viên (`staff1..3`) |
 | **Customer** | `khach1` | `Khach@123` | Hội viên Silver, 180 điểm (`khach1..25`) |
+
+---
+
+## Ghi nhận
+
+* Quy trình rà soát và tinh chỉnh giao diện (Warm Charcoal & Marquee Amber) tham khảo từ skill [heydamir/unslop](https://github.com/heydamir/unslop) của Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), phát hành theo giấy phép **CC BY 4.0**.
