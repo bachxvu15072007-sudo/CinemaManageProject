@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
+using CinemaManageProject.Helpers;
 using CinemaManageProject.ViewModels;
 using CinemaManageProject.ViewModels.Customer;
 
@@ -44,45 +44,10 @@ public partial class CustomerBrowseView : UserControl
         }
     }
 
-    private void OnScrollLeftClick(object sender, RoutedEventArgs e) => ScrollStripBy(-StripScrollStep);
-    private void OnScrollRightClick(object sender, RoutedEventArgs e) => ScrollStripBy(StripScrollStep);
-    private void OnPosterStripScrollChanged(object sender, ScrollChangedEventArgs e) => UpdateScrollButtons();
-
-    private void OnPosterStripPreviewMouseWheel(object sender, MouseWheelEventArgs e)
-    {
-        if (Keyboard.Modifiers == ModifierKeys.Shift)
-        {
-            ScrollStripBy(-e.Delta);
-            e.Handled = true;
-            return;
-        }
-
-        if (VisualTreeHelper.GetParent(PosterStripScrollViewer) is UIElement parent)
-        {
-            e.Handled = true;
-            var forwarded = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
-            {
-                RoutedEvent = UIElement.MouseWheelEvent,
-                Source = sender
-            };
-            parent.RaiseEvent(forwarded);
-        }
-    }
-
-    private void ScrollStripBy(double delta)
-    {
-        double target = Math.Clamp(
-            PosterStripScrollViewer.HorizontalOffset + delta,
-            0d,
-            PosterStripScrollViewer.ScrollableWidth);
-        PosterStripScrollViewer.ScrollToHorizontalOffset(target);
-    }
-
-    private void UpdateScrollButtons()
-    {
-        ScrollLeftButton.IsEnabled = PosterStripScrollViewer.HorizontalOffset > 0.5d;
-        ScrollRightButton.IsEnabled = PosterStripScrollViewer.HorizontalOffset + 0.5d < PosterStripScrollViewer.ScrollableWidth;
-    }
+    private void OnScrollLeftClick(object sender, RoutedEventArgs e) => PosterHelper.ScrollStripBy(PosterStripScrollViewer, -StripScrollStep);
+    private void OnScrollRightClick(object sender, RoutedEventArgs e) => PosterHelper.ScrollStripBy(PosterStripScrollViewer, StripScrollStep);
+    private void OnPosterStripScrollChanged(object sender, ScrollChangedEventArgs e) => PosterHelper.UpdateStripScrollButtons(PosterStripScrollViewer, ScrollLeftButton, ScrollRightButton);
+    private void OnPosterStripPreviewMouseWheel(object sender, MouseWheelEventArgs e) => PosterHelper.HandleStripPreviewMouseWheel(PosterStripScrollViewer, sender, e);
 
     private void OnSeatClick(object sender, RoutedEventArgs e)
     {
