@@ -140,4 +140,32 @@ public sealed class AuthTests
         // Đăng nhập lại lần 2 vẫn hoạt động bình thường với chuỗi hash mới
         Assert.True(AuthData.Authenticate("legacy_unit_user", "Legacy@123").Succeeded);
     }
+
+    [Fact]
+    public void Authenticate_MixedCaseRegisteredUsername_SucceedsCaseInsensitively()
+    {
+        AuthResult reg = AuthData.RegisterCustomer(
+            fullName: "Trần Hoa Thường",
+            phone: "0977666555",
+            username: "KhachHoaThuong",
+            email: null,
+            password: "CasePass@123");
+
+        Assert.True(reg.Succeeded);
+        Assert.True(AuthData.Authenticate("khachhoathuong", "CasePass@123").Succeeded);
+        Assert.True(AuthData.Authenticate("KHACHHOATHUONG", "CasePass@123").Succeeded);
+    }
+
+    [Theory]
+    [InlineData("ab", "0977111222")]
+    [InlineData("user space", "0977111223")]
+    [InlineData("valid_user_01", "123")]
+    [InlineData("valid_user_02", "0977 111 224")]
+    public void RegisterCustomer_InvalidUsernameOrPhoneFormat_ReturnsFailure(string username, string phone)
+    {
+        AuthResult result = AuthData.RegisterCustomer("Khách Không Hợp Lệ", phone, username, null, "ValidPass@123");
+
+        Assert.False(result.Succeeded);
+        Assert.False(string.IsNullOrWhiteSpace(result.ErrorMessage));
+    }
 }

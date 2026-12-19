@@ -79,6 +79,8 @@ public sealed class UserAndCustomerTests
     [InlineData("Staff", "valid_u3", "      ", "Mật Khẩu Trắng", "0911222333", null)]    // Mật khẩu toàn khoảng trắng
     [InlineData("Customer", "valid_c2", "Pass@123", "DOB Tương Lai", "0911222334", "2099-01-01")] // Ngày sinh tương lai
     [InlineData("Customer", "valid_c3", "Pass@123", "DOB Sai Format", "0911222335", "15/08/2002")] // Ngày sinh sai định dạng
+    [InlineData("Customer", "valid_c4", "Pass@123", "SĐT Ngắn", "123", null)]                      // SĐT < 8 ký tự
+    [InlineData("Customer", "valid_c5", "Pass@123", "SĐT Trắng", "0911 222 336", null)]            // SĐT chứa khoảng trắng
     public void SaveUser_InvalidInputs_AreRejected(
         string role,
         string username,

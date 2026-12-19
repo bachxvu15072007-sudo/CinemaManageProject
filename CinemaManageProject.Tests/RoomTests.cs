@@ -45,17 +45,17 @@ public sealed class RoomTests
     }
 
     [Fact]
-    public void SetSeatActive_FreeSeat_TogglesMaintenanceAndRestores()
+    public void TrySetSeatActive_FreeSeat_UpdatesRoomMaintenanceCountAndRestores()
     {
-        RoomSeatRow seatA2 = RoomData.LoadSeatsByRoom(roomId: 1).Single(s => s.SeatCode == "A2");
-        Assert.True(seatA2.IsActive);
+        RoomSeatRow freeSeat = RoomData.LoadSeatsByRoom(roomId: 1)
+            .First(s => s.IsActive && RoomData.CountActiveTicketsForSeat(s.SeatId) == 0);
 
-        RoomData.SetSeatActive(seatA2.SeatId, isActive: false);
-        Assert.False(RoomData.LoadSeatsByRoom(roomId: 1).Single(s => s.SeatId == seatA2.SeatId).IsActive);
+        Assert.True(RoomData.TrySetSeatActive(freeSeat.SeatId, isActive: false, freeSeat.SeatCode).Succeeded);
+        Assert.False(RoomData.LoadSeatsByRoom(roomId: 1).Single(s => s.SeatId == freeSeat.SeatId).IsActive);
         Assert.Equal(2, RoomData.LoadAllRooms().Single(r => r.RoomId == 1).MaintenanceSeats);
 
-        RoomData.SetSeatActive(seatA2.SeatId, isActive: true);
-        Assert.True(RoomData.LoadSeatsByRoom(roomId: 1).Single(s => s.SeatId == seatA2.SeatId).IsActive);
+        Assert.True(RoomData.TrySetSeatActive(freeSeat.SeatId, isActive: true, freeSeat.SeatCode).Succeeded);
+        Assert.True(RoomData.LoadSeatsByRoom(roomId: 1).Single(s => s.SeatId == freeSeat.SeatId).IsActive);
         Assert.Equal(1, RoomData.LoadAllRooms().Single(r => r.RoomId == 1).MaintenanceSeats);
     }
 
@@ -87,5 +87,25 @@ public sealed class RoomTests
         Assert.True(vm.HasError);
         Assert.Contains("bảo trì", vm.ErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
         Assert.True(RoomData.LoadSeatsByRoom(roomId: 1).Single(s => s.SeatCode == "E5").IsActive);
+    }
+
+    [Fact]
+    public void TrySetSeatActive_BlocksBookedSeatAndTogglesFreeSeatAtomically()
+    {
+        List<RoomSeatRow> room1Seats = RoomData.LoadSeatsByRoom(roomId: 1);
+        RoomSeatRow bookedE5 = room1Seats.Single(s => s.SeatCode == "E5");
+        RoomSeatRow freeSeat = room1Seats.First(s => s.IsActive && RoomData.CountActiveTicketsForSeat(s.SeatId) == 0);
+
+        SeatToggleResult blocked = RoomData.TrySetSeatActive(bookedE5.SeatId, isActive: false, bookedE5.SeatCode);
+        Assert.False(blocked.Succeeded);
+        Assert.True(RoomData.LoadSeatsByRoom(roomId: 1).Single(s => s.SeatId == bookedE5.SeatId).IsActive);
+
+        SeatToggleResult turnedOff = RoomData.TrySetSeatActive(freeSeat.SeatId, isActive: false, freeSeat.SeatCode);
+        Assert.True(turnedOff.Succeeded);
+        Assert.False(RoomData.LoadSeatsByRoom(roomId: 1).Single(s => s.SeatId == freeSeat.SeatId).IsActive);
+
+        SeatToggleResult turnedOn = RoomData.TrySetSeatActive(freeSeat.SeatId, isActive: true, freeSeat.SeatCode);
+        Assert.True(turnedOn.Succeeded);
+        Assert.True(RoomData.LoadSeatsByRoom(roomId: 1).Single(s => s.SeatId == freeSeat.SeatId).IsActive);
     }
 }

@@ -97,6 +97,26 @@ public sealed class CheckInTests
         Assert.Contains("suất chiếu", result.ErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void ConfirmCheckIn_TicketOfCompletedShowtime_IsRejected()
+    {
+        CheckInTicketRow ticket = CheckInData.LookupTicketByCode("VE-KHACH101")!;
+
+        using (SqliteConnection conn = DatabaseHelper.OpenConnection())
+        {
+            conn.Execute("UPDATE Showtimes SET Status = 'Completed' WHERE ShowtimeId = @sid;", new { sid = ticket.ShowtimeId });
+        }
+
+        CheckInTicketRow? refreshed = CheckInData.LookupTicketByCode("VE-KHACH101");
+        Assert.NotNull(refreshed);
+        Assert.False(refreshed!.CanCheckIn);
+        Assert.Equal("Blocked", refreshed.ValidationState);
+
+        CheckInActionResult result = CheckInData.ConfirmCheckIn(ticket.TicketId, staffUserId: 2);
+        Assert.False(result.Succeeded);
+        Assert.Contains("kết thúc", result.ErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Theory]
     [InlineData(1, 0)]
     [InlineData(1, -5)]
