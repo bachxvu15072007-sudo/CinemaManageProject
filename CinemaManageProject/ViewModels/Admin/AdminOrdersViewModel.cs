@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CinemaManageProject.Data;
 using CinemaManageProject.Helpers;
+using CinemaManageProject.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Admin;
@@ -29,7 +30,13 @@ public sealed record MovieRevenueRow(
 /// </summary>
 public sealed partial class AdminOrdersViewModel : ViewModelBase
 {
-    private static readonly string[] PaymentMethodOrder = ["Cash", "BankTransfer", "Card", "EWallet"];
+    private static readonly string[] PaymentMethodOrder =
+    [
+        nameof(PaymentMethod.Cash),
+        nameof(PaymentMethod.BankTransfer),
+        nameof(PaymentMethod.Card),
+        nameof(PaymentMethod.EWallet)
+    ];
     private static readonly string[] SqlDateFormats =
     [
         "yyyy-MM-dd HH:mm:ss",
@@ -103,25 +110,25 @@ public sealed partial class AdminOrdersViewModel : ViewModelBase
         ChannelFilterOptions =
         [
             new("All", "Tất cả kênh"),
-            new("Counter", "Tại quầy"),
-            new("SelfService", "Tự đặt")
+            new(nameof(BookingChannel.Counter), "Tại quầy"),
+            new(nameof(BookingChannel.SelfService), "Tự đặt")
         ];
 
         PaymentFilterOptions =
         [
             new("All", "Tất cả PTTT"),
-            new("Cash", "Tiền mặt"),
-            new("BankTransfer", "Chuyển khoản"),
-            new("Card", "Thẻ"),
-            new("EWallet", "Ví điện tử")
+            new(nameof(PaymentMethod.Cash), "Tiền mặt"),
+            new(nameof(PaymentMethod.BankTransfer), "Chuyển khoản"),
+            new(nameof(PaymentMethod.Card), "Thẻ"),
+            new(nameof(PaymentMethod.EWallet), "Ví điện tử")
         ];
 
         StatusFilterOptions =
         [
             new("All", "Tất cả trạng thái"),
-            new("Paid", "Đã thanh toán"),
-            new("PartiallyRefunded", "Hoàn một phần"),
-            new("Cancelled", "Đã hủy")
+            new(nameof(OrderStatus.Paid), "Đã thanh toán"),
+            new(nameof(OrderStatus.PartiallyRefunded), "Hoàn một phần"),
+            new(nameof(OrderStatus.Cancelled), "Đã hủy")
         ];
 
         _selectedDateRangeOption = DateRangeOptions[0];
@@ -323,12 +330,12 @@ public sealed partial class AdminOrdersViewModel : ViewModelBase
                 filteredRevenue += order.TotalAmount;
                 effectiveTicketsCount += order.ActiveTicketsCount;
 
-                if (order.BookingChannel == "Counter")
+                if (order.BookingChannel == nameof(BookingChannel.Counter))
                 {
                     counterRevenue += order.TotalAmount;
                     counterEffectiveCount++;
                 }
-                else if (order.BookingChannel == "SelfService")
+                else if (order.BookingChannel == nameof(BookingChannel.SelfService))
                 {
                     selfServiceRevenue += order.TotalAmount;
                     selfServiceEffectiveCount++;
@@ -337,7 +344,8 @@ public sealed partial class AdminOrdersViewModel : ViewModelBase
             else if (order.IsCancelled)
             {
                 cancelledCount++;
-                cancelledAmount += order.TotalAmount;
+                // shortcut: đơn hủy toàn phần đã đặt TotalAmount/DiscountAmount = 0 nên cộng SubTotalAmount (giá gốc gồm cả phần từng đổi điểm); nâng cấp nếu thêm cột OriginalTotalAmount.
+                cancelledAmount += order.TotalAmount > 0m ? order.TotalAmount : order.SubTotalAmount;
             }
         }
 

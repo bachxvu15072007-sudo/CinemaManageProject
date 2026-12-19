@@ -127,3 +127,10 @@ CREATE TABLE IF NOT EXISTS Tickets (
     CheckedInAt       TEXT    NULL,
     CheckedInByUserId INTEGER NULL REFERENCES Users(UserId) ON DELETE RESTRICT
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS UX_Users_Username_NoCase
+    ON Users(Username COLLATE NOCASE);
+
+CREATE UNIQUE INDEX IF NOT EXISTS UX_Tickets_ActiveSeat
+    ON Tickets(ShowtimeId, SeatId)
+    WHERE Status IN ('Booked', 'CheckedIn');

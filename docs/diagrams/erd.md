@@ -1,6 +1,6 @@
 # Sơ đồ Thực thể Liên kết (ERD) — CINEVERSE CINEMA (`CinemaManageDB.sql`)
 
-Cơ sở dữ liệu SQLite (`CinemaManageProject/Database/cinema.db`) gồm **10 bảng chuẩn hóa** và **13 ràng buộc khóa ngoại** được thực thi nghiêm ngặt qua `PRAGMA foreign_keys = ON;`.
+Cơ sở dữ liệu SQLite (`CinemaManageProject/Database/cinema.db`) gồm **10 bảng chuẩn hóa**, **13 ràng buộc khóa ngoại** và **2 chỉ mục duy nhất bổ sung**, được thực thi nghiêm ngặt qua `PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;`.
 
 ## 1. Sơ đồ ERD (10 Bảng & 13 Khóa ngoại)
 
@@ -166,3 +166,12 @@ erDiagram
 | 11 | `Tickets.ShowtimeId` | `Showtimes.ShowtimeId` | `RESTRICT` | Chặn xóa suất chiếu đã phát sinh vé bán. |
 | 12 | `Tickets.SeatId` | `Seats.SeatId` | `RESTRICT` | Chặn xóa ghế đã có lịch sử vé đặt. |
 | 13 | `Tickets.CheckedInByUserId` *(NULL)* | `Users.UserId` | `RESTRICT` | Chặn xóa nhân viên đã thực hiện soát vé check-in. |
+
+---
+
+## 3. Tổng hợp 2 Chỉ mục Duy nhất Bổ sung (`UNIQUE INDEX`)
+
+| STT | Tên chỉ mục | Định nghĩa trong `CinemaManageDB.sql` | Ý nghĩa nghiệp vụ |
+| :-: | :--- | :--- | :--- |
+| 1 | `UX_Users_Username_NoCase` | `ON Users(Username COLLATE NOCASE)` | Ngăn tạo trùng tên đăng nhập khác hoa/thường và hỗ trợ đăng nhập không phân biệt chữ hoa/thường. |
+| 2 | `UX_Tickets_ActiveSeat` | `ON Tickets(ShowtimeId, SeatId) WHERE Status IN ('Booked', 'CheckedIn')` | Partial unique index khóa chống đặt trùng ghế hiệu lực ngay ở tầng CSDL, nhưng vẫn cho đặt lại ghế sau khi vé cũ chuyển sang `Cancelled`. |

@@ -30,7 +30,7 @@ public static class DatabaseHelper
         conn.Open();
 
         using SqliteCommand pragma = conn.CreateCommand();
-        pragma.CommandText = "PRAGMA foreign_keys = ON;";
+        pragma.CommandText = "PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;";
         pragma.ExecuteNonQuery();
 
         return conn;

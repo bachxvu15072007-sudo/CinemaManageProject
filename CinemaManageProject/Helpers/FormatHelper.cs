@@ -1,4 +1,5 @@
 using System.Globalization;
+using CinemaManageProject.Models;
 
 namespace CinemaManageProject.Helpers;
 
@@ -24,9 +25,9 @@ public static class FormatHelper
     /// </summary>
     public static string FormatTier(string? tier) => tier switch
     {
-        "Silver" => "Hạng Bạc (Silver)",
-        "Gold" => "Hạng Vàng (Gold)",
-        "Platinum" => "Bạch kim (Platinum)",
+        nameof(CustomerTier.Silver) => "Hạng Bạc (Silver)",
+        nameof(CustomerTier.Gold) => "Hạng Vàng (Gold)",
+        nameof(CustomerTier.Platinum) => "Bạch kim (Platinum)",
         _ => "Thành viên (Member)"
     };
 
@@ -35,18 +36,25 @@ public static class FormatHelper
     /// </summary>
     public static string FormatSqlDateTime(string raw, string format = "dd/MM HH:mm")
         => DateTime.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTime dt)
-            ? dt.ToString(format)
+            ? dt.ToString(format, CultureInfo.InvariantCulture)
             : raw;
+
+    /// <summary>
+    /// Dịch kênh đặt vé từ mã lưu trong DB sang nhãn tiếng Việt thống nhất.
+    /// </summary>
+    public static string FormatBookingChannel(string raw) => raw == nameof(BookingChannel.SelfService)
+        ? "Tự đặt"
+        : "Tại quầy";
 
     /// <summary>
     /// Dịch phương thức thanh toán từ mã lưu trong DB sang tiếng Việt.
     /// </summary>
     public static string FormatPaymentMethod(string raw) => raw switch
     {
-        "Cash" => "Tiền mặt",
-        "BankTransfer" => "Chuyển khoản",
-        "Card" => "Thẻ",
-        "EWallet" => "Ví điện tử",
+        nameof(PaymentMethod.Cash) => "Tiền mặt",
+        nameof(PaymentMethod.BankTransfer) => "Chuyển khoản",
+        nameof(PaymentMethod.Card) => "Thẻ",
+        nameof(PaymentMethod.EWallet) => "Ví điện tử",
         _ => raw
     };
 
@@ -55,17 +63,17 @@ public static class FormatHelper
     /// </summary>
     public static string FormatStatusLabel(string raw) => raw switch
     {
-        "ComingSoon" => "Sắp chiếu",
-        "NowShowing" => "Đang chiếu",
-        "Ended" => "Ngừng chiếu",
-        "OpenForSale" => "Đang mở bán",
-        "Scheduled" => "Đã lên lịch",
-        "Completed" => "Đã chiếu",
-        "Paid" => "Đã thanh toán",
-        "PartiallyRefunded" => "Hoàn một phần",
-        "Booked" => "Chờ soát vé",
-        "CheckedIn" => "Đã check-in",
-        "Cancelled" => "Đã hủy",
+        nameof(MovieStatus.ComingSoon) => "Sắp chiếu",
+        nameof(MovieStatus.NowShowing) => "Đang chiếu",
+        nameof(MovieStatus.Ended) => "Ngừng chiếu",
+        nameof(ShowtimeStatus.OpenForSale) => "Đang mở bán",
+        nameof(ShowtimeStatus.Scheduled) => "Đã lên lịch",
+        nameof(ShowtimeStatus.Completed) => "Đã chiếu",
+        nameof(OrderStatus.Paid) => "Đã thanh toán",
+        nameof(OrderStatus.PartiallyRefunded) => "Hoàn một phần",
+        nameof(TicketStatus.Booked) => "Chờ soát vé",
+        nameof(TicketStatus.CheckedIn) => "Đã check-in",
+        nameof(OrderStatus.Cancelled) => "Đã hủy",
         _ => raw
     };
 
@@ -74,10 +82,10 @@ public static class FormatHelper
     /// </summary>
     public static string FormatRoomType(string raw) => raw switch
     {
-        "Standard2D" => "2D Tiêu chuẩn",
-        "Standard3D" => "3D",
-        "IMAX" => "IMAX",
-        "VIP" => "VIP",
+        nameof(RoomType.Standard2D) => "2D Tiêu chuẩn",
+        nameof(RoomType.Standard3D) => "3D",
+        nameof(RoomType.IMAX) => "IMAX",
+        nameof(RoomType.VIP) => "VIP",
         _ => raw
     };
 
@@ -86,9 +94,9 @@ public static class FormatHelper
     /// </summary>
     public static string FormatSeatType(string raw) => raw switch
     {
-        "Standard" => "Ghế Thường",
-        "VIP" => "Ghế VIP",
-        "Couple" => "Ghế Đôi",
+        nameof(SeatType.Standard) => "Ghế Thường",
+        nameof(SeatType.VIP) => "Ghế VIP",
+        nameof(SeatType.Couple) => "Ghế Đôi",
         _ => raw
     };
 }

@@ -28,13 +28,7 @@ public sealed record StaffCustomerRow
         ? $"App (@{Username})"
         : "Hội viên quầy";
 
-    public string TierDisplay => Tier switch
-    {
-        "Silver" => "Silver",
-        "Gold" => "Gold",
-        "Platinum" => "Platinum",
-        _ => "Member"
-    };
+    public string TierDisplay => string.IsNullOrWhiteSpace(Tier) ? nameof(CustomerTier.Member) : Tier;
 
     public string LoyaltyPointsText => FormatHelper.FormatPoints(LoyaltyPoints);
     public string TotalSpentText => FormatHelper.FormatVnd(TotalSpent);
@@ -57,7 +51,7 @@ public sealed record CustomerOrderHistoryRow
     public string CreatedAtSql { get; init; } = string.Empty;
     public string MoviesSummary { get; init; } = string.Empty;
 
-    public string ChannelDisplay => BookingChannel == "SelfService" ? "Tự đặt" : "Tại quầy";
+    public string ChannelDisplay => FormatHelper.FormatBookingChannel(BookingChannel);
     public string TicketsText => $"{TotalTickets} vé";
     public string TotalAmountText => FormatHelper.FormatVnd(TotalAmount);
     public string PaymentDisplay => FormatHelper.FormatPaymentMethod(PaymentMethod);
@@ -159,14 +153,14 @@ public static class CustomerData
         string? cleanEmail = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim();
         string? cleanDob = string.IsNullOrWhiteSpace(input.DateOfBirthSql) ? null : input.DateOfBirthSql.Trim();
 
-        if (string.IsNullOrWhiteSpace(cleanName) || cleanName.Length > 100)
+        if (UserData.ValidateFullName(cleanName) is string nameErr)
         {
-            return new CounterCustomerSaveResult(false, 0, "Vui lòng nhập Họ tên khách hàng hợp lệ (tối đa 100 ký tự).");
+            return new CounterCustomerSaveResult(false, 0, nameErr);
         }
 
-        if (cleanPhone.Length < 8 || cleanPhone.Length > 20 || cleanPhone.Any(char.IsWhiteSpace))
+        if (UserData.ValidatePhone(cleanPhone) is string phoneErr)
         {
-            return new CounterCustomerSaveResult(false, 0, "Số điện thoại phải từ 8 đến 20 ký tự và không chứa khoảng trắng.");
+            return new CounterCustomerSaveResult(false, 0, phoneErr);
         }
 
         if (cleanDob is not null)
@@ -181,7 +175,7 @@ public static class CustomerData
         try
         {
             using SqliteConnection conn = DatabaseHelper.OpenConnection();
-            using SqliteTransaction tx = conn.BeginTransaction();
+            using SqliteTransaction tx = conn.BeginTransaction(deferred: false);
 
             bool phoneExists = conn.ExecuteScalar<int?>(
                 """

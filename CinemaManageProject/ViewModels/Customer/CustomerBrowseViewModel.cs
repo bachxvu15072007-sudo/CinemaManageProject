@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows.Media;
 using CinemaManageProject.Data;
 using CinemaManageProject.Helpers;
+using CinemaManageProject.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Customer;
@@ -87,7 +88,7 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(NowShowingTag))]
     [NotifyPropertyChangedFor(nameof(ComingSoonTag))]
     [NotifyPropertyChangedFor(nameof(AllStatusTag))]
-    private string _statusFilter = "NowShowing";
+    private string _statusFilter = nameof(MovieStatus.NowShowing);
 
     [ObservableProperty]
     private string _selectedGenre = AllGenresLabel;
@@ -115,9 +116,9 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
     {
         PaymentOptions =
         [
-            new("BankTransfer", "Chuyển khoản ngân hàng / QR"),
-            new("EWallet", "Ví điện tử (MoMo / ZaloPay)"),
-            new("Card", "Thẻ ngân hàng / Quốc tế")
+            new(nameof(PaymentMethod.BankTransfer), "Chuyển khoản ngân hàng / QR"),
+            new(nameof(PaymentMethod.EWallet), "Ví điện tử (MoMo / ZaloPay)"),
+            new(nameof(PaymentMethod.Card), "Thẻ ngân hàng / Quốc tế")
         ];
         _selectedPaymentMethod = PaymentOptions[0];
         LoadData();
@@ -138,8 +139,8 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
         ? "Đăng nhập tài khoản hội viên để đổi điểm."
         : $"Đang có {_memberProfile.LoyaltyPointsText} • Tối đa dùng {MaxRedeemablePoints} điểm cho đơn này";
 
-    public string? NowShowingTag => StatusFilter == "NowShowing" ? "Active" : null;
-    public string? ComingSoonTag => StatusFilter == "ComingSoon" ? "Active" : null;
+    public string? NowShowingTag => StatusFilter == nameof(MovieStatus.NowShowing) ? "Active" : null;
+    public string? ComingSoonTag => StatusFilter == nameof(MovieStatus.ComingSoon) ? "Active" : null;
     public string? AllStatusTag => StatusFilter == "All" ? "Active" : null;
 
     public bool HasSelectedMovie => SelectedMovie is not null;
@@ -153,18 +154,9 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
         ? 0
         : BookingData.CalculateMaxRedeemablePoints(_memberProfile.LoyaltyPoints, SubTotalAmount);
 
-    public int ValidatedPointsToUse
-    {
-        get
-        {
-            if (_memberProfile is null) return 0;
-            if (!int.TryParse((PointsToUseText ?? string.Empty).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int pts) || pts < 0)
-            {
-                return 0;
-            }
-            return Math.Min(pts, MaxRedeemablePoints);
-        }
-    }
+    public int ValidatedPointsToUse => _memberProfile is null
+        ? 0
+        : BookingSeatSelectionHelper.ParseValidPoints(PointsToUseText, MaxRedeemablePoints);
 
     public decimal DiscountAmount => ValidatedPointsToUse * BookingData.PointRedeemValueVnd;
     public decimal TotalAmount => Math.Max(0m, SubTotalAmount - DiscountAmount);
@@ -172,14 +164,10 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
 
     public bool CanBook => _memberProfile is not null && SelectedShowtime is not null && SelectedSeats.Count > 0;
 
-    public string SelectedSeatsText => SelectedSeats.Count == 0
-        ? "Chưa chọn ghế nào"
-        : string.Join(", ", SelectedSeats.Select(s => $"{s.SeatCode} ({s.UnitPriceText})"));
+    public string SelectedSeatsText => BookingSeatSelectionHelper.FormatSelectedSeats(SelectedSeats);
 
     public string SubTotalText => FormatHelper.FormatVnd(SubTotalAmount);
-    public string DiscountText => DiscountAmount > 0m
-        ? $"-{FormatHelper.FormatVnd(DiscountAmount)} ({ValidatedPointsToUse} điểm)"
-        : "0đ";
+    public string DiscountText => BookingSeatSelectionHelper.FormatDiscount(DiscountAmount, ValidatedPointsToUse);
     public string TotalAmountText => FormatHelper.FormatVnd(TotalAmount);
     public string EstimatedPointsText => $"+{EstimatedEarnedPoints} điểm";
 
@@ -277,7 +265,7 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
         ApplyMovieFilter(preferredMovieId, preferredShowtimeId);
     }
 
-    public void SetStatusFilter(string? filter) => StatusFilter = filter ?? "NowShowing";
+    public void SetStatusFilter(string? filter) => StatusFilter = filter ?? nameof(MovieStatus.NowShowing);
 
     public void SelectMovie(BrowseMovieCardItem? movie)
     {
@@ -355,7 +343,7 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
             SeatIds: SelectedSeats.Select(s => s.SeatId).ToList(),
             StaffUserId: null,
             CustomerId: _memberProfile.CustomerId,
-            BookingChannel: "SelfService",
+            BookingChannel: nameof(BookingChannel.SelfService),
             PointsUsed: pointsToUse,
             PaymentMethod: paymentMethod.Value,
             CashReceived: 0m,

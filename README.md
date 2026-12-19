@@ -35,29 +35,29 @@ Hệ thống vận hành theo 3 vai trò (`Admin`, `Staff`, `Customer`) với tr
 ## Kiến trúc Tổng quát 6 Thư mục Chính (`CinemaManageProject/`)
 
 ### 1. `Database/` — Cơ sở dữ liệu SQLite
-- **Công nghệ:** SQLite 3, bật `PRAGMA foreign_keys = ON;`, 13 ràng buộc khóa ngoại (`CASCADE` / `RESTRICT` / `SET NULL`) và `CHECK (...)` dạng chuỗi.
+- **Công nghệ:** SQLite 3, bật `PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;`, **13 ràng buộc khóa ngoại** (`CASCADE` / `RESTRICT` / `SET NULL`), ràng buộc `CHECK (...)` dạng chuỗi và **2 chỉ mục duy nhất bổ sung** (`UX_Users_Username_NoCase` chống trùng tên đăng nhập khác hoa/thường và `UX_Tickets_ActiveSeat` chống đặt trùng ghế hiệu lực ở mức CSDL).
 - **Tổng quát:** Gồm kịch bản lược đồ `CinemaManageDB.sql` (10 bảng chuẩn hóa: `Users`, `Customers`, `Genres`, `Movies`, `MovieGenres`, `Rooms`, `Seats`, `Showtimes`, `Orders`, `Tickets`), dữ liệu mẫu `SeedData.sql` và tệp chạy thực tế `cinema.db` (29 tài khoản đã băm `PBKDF2`, 25 hội viên với 95 cặp khách–phim, 15 phim, 10 thể loại, 4 phòng / 354 ghế, 28 suất chiếu, 98 hóa đơn, 160 vé).
 
 ### 2. `Models/` — Thực thể Dữ liệu & Enum
 - **Công nghệ:** C# POCO (`Nullable=enable`), `System.ComponentModel.DataAnnotations` (`[Key]`, `[Required]`, `[MaxLength]`) và Navigation Properties.
-- **Tổng quát:** Chứa `CinemaEnums.cs` (11 enum chuẩn hóa toàn bộ vai trò, hạng thẻ, trạng thái phim/suất/đơn/vé, loại phòng/ghế, kênh đặt và PTTT) cùng **10 lớp Entity** ánh xạ 1-1 với 10 bảng SQLite (`User`, `Customer`, `Genre`, `Movie`, `MovieGenre`, `Room`, `Seat`, `Showtime`, `Order`, `Ticket`).
+- **Tổng quát:** Chứa `CinemaEnums.cs` (**11 enum** chuẩn hóa toàn bộ vai trò, hạng thẻ, trạng thái phim/suất/đơn/vé, loại phòng/ghế, kênh đặt và PTTT — được tham chiếu trực tiếp qua `nameof(...)` để tránh chuỗi cứng) cùng **10 lớp Entity** ánh xạ 1-1 với 10 bảng SQLite (`User`, `Customer`, `Genre`, `Movie`, `MovieGenre`, `Room`, `Seat`, `Showtime`, `Order`, `Ticket`; trong đó `User`/`Customer` phục vụ phiên đăng nhập `App.CurrentUser`).
 
 ### 3. `Helpers/` — Tiện ích Dùng chung
 - **Công nghệ:** `Microsoft.Data.Sqlite`, `Dapper` (`SqlMapper.TypeHandler<decimal>`), `PBKDF2-HMAC-SHA256` (`System.Security.Cryptography`), `WPF BitmapImage`.
 - **Tổng quát:** Tập trung 4 lớp phụ trợ tĩnh không lưu trạng thái:
-  - `DatabaseHelper`: mở kết nối SQLite bật khóa ngoại và xử lý kiểu `decimal` cho Dapper.
+  - `DatabaseHelper`: mở kết nối SQLite bật `PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;` và xử lý kiểu `decimal` cho Dapper.
   - `PasswordHelper`: băm mật khẩu một chiều kèm salt ngẫu nhiên 16 byte và xác thực hằng thời gian (hỗ trợ tự nâng cấp tài khoản cũ).
-  - `FormatHelper`: định dạng tiền VNĐ, ngày giờ SQLite và dịch mã trạng thái/PTTT/loại phòng/ghế sang tiếng Việt.
-  - `PosterHelper`: phân giải, lưu bản sao và nạp ảnh poster không khóa tệp (`OnLoad` + `Freeze`).
+  - `FormatHelper`: định dạng tiền VNĐ, điểm thưởng, hạng thẻ, ngày giờ SQLite (`CultureInfo.InvariantCulture`) và dịch mã kênh/PTTT/trạng thái/loại phòng/ghế sang tiếng Việt.
+  - `PosterHelper`: phân giải, lưu bản sao, nạp ảnh poster an toàn không khóa tệp (`TryLoadPoster`, `OnLoad` + `Freeze`) và dùng chung logic cuộn dải poster ngang.
 
 ### 4. `Data/` — Tầng Truy cập Dữ liệu (Dapper & SQLite)
-- **Công nghệ:** `Dapper 2.1.100`, `Microsoft.Data.Sqlite 10.0.15`, SQL thuần tham số hóa (`@param`), `SqliteTransaction` và `record` DTO bất biến.
-- **Tổng quát:** Tách 100% câu truy vấn SQL ra khỏi ViewModel vào **10 lớp tĩnh theo nghiệp vụ** (`AuthData`, `DashboardData`, `MovieData`, `RoomData`, `ShowtimeData`, `OrderData`, `UserData`, `BookingData`, `CheckInData`, `CustomerData`). Đảm bảo các quy tắc cốt lõi trong transaction: tính giờ kết thúc `+15 phút` & chặn trùng lịch chiếu cùng phòng, khóa kiểm tra ghế bảo trì/đã đặt trước khi phát hành hóa đơn & mã vé, soát vé check-in, hủy vé hoàn điểm và đồng bộ 1-1 `Users` ↔ `Customers`.
+- **Công nghệ:** `Dapper 2.1.100`, `Microsoft.Data.Sqlite 10.0.15`, SQL thuần tham số hóa (`@param`), giao dịch ghi `BEGIN IMMEDIATE` (`conn.BeginTransaction(deferred: false)`) và `record` DTO bất biến.
+- **Tổng quát:** Tách 100% câu truy vấn SQL ra khỏi ViewModel vào **10 lớp tĩnh theo nghiệp vụ** (`AuthData`, `DashboardData`, `MovieData`, `RoomData`, `ShowtimeData`, `OrderData`, `UserData`, `BookingData`, `CheckInData`, `CustomerData`). Đảm bảo các quy tắc cốt lõi trong transaction: xác thực `Username COLLATE NOCASE` & bộ validator dùng chung, tính giờ kết thúc `+15 phút` & chặn trùng lịch/phim `Ended`/phòng đóng (`ShowtimeData.SaveShowtime`), khóa bảo trì ghế nguyên tử (`RoomData.TrySetSeatActive`), chống đặt trùng ghế 2 lớp trước khi phát hành hóa đơn & mã vé, soát vé check-in (chặn suất `Cancelled`/`Completed`), hủy vé hoàn điểm theo tỷ lệ và đồng bộ 1-1 `Users` ↔ `Customers`.
 
 ### 5. `ViewModels/` — Tầng Logic Hiển thị (MVVM)
 - **Công nghệ:** `CommunityToolkit.Mvvm 8.4.2` (`ObservableObject`, Source Generator `[ObservableProperty]` / `[NotifyPropertyChangedFor]` / `partial void OnXxxChanged`), `ObservableCollection<T>` và `WPF-UI SymbolRegular`.
-- **Tổng quát:** Gồm **17 tệp ViewModel** kế thừa `ViewModelBase` (không chứa SQL trực tiếp, dùng method `public` thay cho `ICommand`):
-  - **Dùng chung (`ViewModels/`):** `ViewModelBase`, `LoginViewModel`, `MainViewModel` (Sidebar phân quyền theo vai trò), `BookingSeatItems` (mô hình ô ghế dùng chung POS & Browse).
+- **Tổng quát:** Gồm **17 tệp ViewModel** kế thừa `ViewModelBase` (không chứa SQL hay phụ thuộc `Microsoft.Data.Sqlite`, dùng method `public` thay cho `ICommand`):
+  - **Dùng chung (`ViewModels/`):** `ViewModelBase` (banner thông báo dùng chung & `SelectOption<T>`), `LoginViewModel`, `MainViewModel` (Sidebar phân quyền theo vai trò), `BookingSeatItems` (mô hình ô ghế & `BookingSeatSelectionHelper` dùng chung POS & Browse; đồng bộ hồ sơ hội viên qua `App.RefreshCurrentMemberProfile()`).
   - **`ViewModels/Admin/` (6):** Dashboard KPI, Phim & Thể loại, Phòng & Ghế, Lịch chiếu, Hóa đơn & Doanh thu, Nhân sự & Tài khoản.
   - **`ViewModels/Staff/` (4):** Dashboard Quầy, Bán vé tại quầy (POS), Soát vé Check-in, Tra cứu & Đăng ký Khách hàng.
   - **`ViewModels/Customer/` (3):** Trang chủ Hội viên (dải poster + spotlight), Phim & Lịch chiếu (tự đặt vé online), Vé của tôi & Hủy vé.
@@ -66,7 +66,7 @@ Hệ thống vận hành theo 3 vai trò (`Admin`, `Staff`, `Customer`) với tr
 - **Công nghệ:** WPF XAML, Data Binding (`{Binding}`), `WPF-UI 4.3.0` (`<ui:SymbolIcon>`, `<ui:TextBox>` có `PlaceholderText` và style Dark Theme Warm Charcoal & Marquee Amber tập trung tại `Themes/Controls.xaml`), `Segoe UI Variable` bật `tabular-nums`, code-behind tối giản.
 - **Tổng quát:** Gồm **15 màn hình** (30 tệp `.xaml` / `.xaml.cs`):
   - **Cửa sổ khung (`Views/`):** `LoginWindow` (Đăng nhập / Đăng ký + điền nhanh demo) và `MainWindow` (Sidebar đóng/mở gọn, Topbar làm mới/đăng xuất, `ContentControl` chuyển đổi 13 màn hình con và chuyển tiếp cuộn chuột mượt qua các danh sách lồng nhau).
-  - **`Views/Admin/` (6), `Views/Staff/` (4), `Views/Customer/` (3):** Các `UserControl` tương ứng 1-1 với từng ViewModel; code-behind chỉ khởi tạo, chuyển tiếp sự kiện `Click`/`KeyDown`, chuyển tiếp `PasswordBox` và mở hộp thoại chọn tệp/xác nhận.
+  - **`Views/Admin/` (6), `Views/Staff/` (4), `Views/Customer/` (3):** Các `UserControl` tương ứng 1-1 với từng ViewModel; code-behind chỉ khởi tạo, chuyển tiếp sự kiện `Click`/`KeyDown`, chuyển tiếp `PasswordBox`, mở hộp thoại chọn tệp/xác nhận và ủy quyền cuộn dải poster ngang sang `PosterHelper`.
 
 ---
 
@@ -83,7 +83,7 @@ dotnet build CinemaManageProject.slnx
 dotnet test CinemaManageProject.slnx
 dotnet run --project CinemaManageProject\CinemaManageProject.csproj
 ```
-- Bộ kiểm thử tự động [CinemaManageProject.Tests](CinemaManageProject.Tests/) (`xUnit`) gồm **93 test trên 10 lớp kiểm thử** bao phủ đầy đủ **Đăng nhập & PBKDF2** (`AuthTests`), **Đặt vé & Chống đặt trùng ghế** (`BookingTests`), **Hủy vé & Hoàn điểm** (`CancelTicketTests`), **Soát vé Check-in** (`CheckInTests`), **CRUD Phim/Thể loại** (`MovieCrudTests`), **Phòng & Bảo trì ghế** (`RoomTests`), **Lịch chiếu & Trùng giờ `+15p`** (`ShowtimeTests`), **CRUD Người dùng/Khách hàng & Validation đầu vào** (`UserAndCustomerTests`), **Phân quyền theo vai trò & Báo cáo** (`RoleAccessAndReportingTests`) và **Lỗi/Rollback Transaction & Khóa ngoại** (`TransactionFailureTests`). Tự cô lập và khôi phục bản sao `cinema.db` sạch trước mỗi test.
+- Bộ kiểm thử tự động [CinemaManageProject.Tests](CinemaManageProject.Tests/) (`xUnit`) gồm **111 test trên 10 lớp kiểm thử** bao phủ đầy đủ **Đăng nhập & PBKDF2** (`AuthTests`), **Đặt vé & Chống đặt trùng ghế** (`BookingTests`), **Hủy vé & Hoàn điểm** (`CancelTicketTests`), **Soát vé Check-in** (`CheckInTests`), **CRUD Phim/Thể loại** (`MovieCrudTests`), **Phòng & Bảo trì ghế** (`RoomTests`), **Lịch chiếu & Trùng giờ `+15p`** (`ShowtimeTests`), **CRUD Người dùng/Khách hàng & Validation đầu vào** (`UserAndCustomerTests`), **Phân quyền theo vai trò & Báo cáo** (`RoleAccessAndReportingTests`) và **Lỗi/Rollback Transaction & Khóa ngoại** (`TransactionFailureTests`). Tự cô lập và khôi phục bản sao `cinema.db` sạch trước mỗi test.
 
 ---
 

@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CinemaManageProject.Data;
+using CinemaManageProject.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Staff;
@@ -28,7 +30,7 @@ public sealed partial class StaffCheckInViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(CheckedInFilterTag))]
     [NotifyPropertyChangedFor(nameof(CancelledFilterTag))]
     [NotifyPropertyChangedFor(nameof(AllFilterTag))]
-    private string _statusFilter = "Booked";
+    private string _statusFilter = nameof(TicketStatus.Booked);
 
     [ObservableProperty] private string _pendingCountText = "0 vé";
     [ObservableProperty] private string _checkedInTodayText = "0 vé";
@@ -42,9 +44,9 @@ public sealed partial class StaffCheckInViewModel : ViewModelBase
 
     public ObservableCollection<CheckInTicketRow> FilteredTickets { get; } = [];
 
-    public string? BookedFilterTag => StatusFilter == "Booked" ? "Active" : null;
-    public string? CheckedInFilterTag => StatusFilter == "CheckedIn" ? "Active" : null;
-    public string? CancelledFilterTag => StatusFilter == "Cancelled" ? "Active" : null;
+    public string? BookedFilterTag => StatusFilter == nameof(TicketStatus.Booked) ? "Active" : null;
+    public string? CheckedInFilterTag => StatusFilter == nameof(TicketStatus.CheckedIn) ? "Active" : null;
+    public string? CancelledFilterTag => StatusFilter == nameof(TicketStatus.Cancelled) ? "Active" : null;
     public string? AllFilterTag => StatusFilter == "All" ? "Active" : null;
 
     public bool HasCurrentTicket => CurrentTicket is not null;
@@ -74,7 +76,7 @@ public sealed partial class StaffCheckInViewModel : ViewModelBase
         _allTickets.Clear();
         _allTickets.AddRange(CheckInData.LoadAllTicketsForCheckIn());
 
-        string todayPrefix = DateTime.Today.ToString("yyyy-MM-dd");
+        string todayPrefix = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         int pendingCount = _allTickets.Count(t => t.IsPending);
         int checkedInTotal = _allTickets.Count(t => t.IsCheckedIn);
         int checkedInToday = _allTickets.Count(t =>
@@ -94,7 +96,7 @@ public sealed partial class StaffCheckInViewModel : ViewModelBase
         }
     }
 
-    public void SetStatusFilter(string? filter) => StatusFilter = filter ?? "Booked";
+    public void SetStatusFilter(string? filter) => StatusFilter = filter ?? nameof(TicketStatus.Booked);
 
     public void LookupTicket()
     {

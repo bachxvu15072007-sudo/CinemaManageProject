@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CinemaManageProject.Data;
 using CinemaManageProject.Helpers;
+using CinemaManageProject.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Admin;
@@ -21,7 +22,7 @@ public sealed record AdminOrderRow(
     string Payment,
     string TotalAmount,
     string StatusDisplay,
-    string Status = "Paid");
+    string Status = nameof(OrderStatus.Paid));
 
 /// <summary>
 /// ViewModel cho Dashboard vai trò Admin: KPI toàn rạp, suất chiếu và hóa đơn gần đây.
@@ -74,11 +75,10 @@ public sealed partial class AdminDashboardViewModel : ViewModelBase
         RecentOrders.Clear();
         foreach (AdminDashboardOrderDto ord in data.RecentOrders)
         {
-            string channel = ord.BookingChannel == "SelfService" ? "Tự đặt" : "Tại quầy";
             RecentOrders.Add(new AdminOrderRow(
                 ord.OrderCode,
                 ord.CustomerName,
-                channel,
+                FormatHelper.FormatBookingChannel(ord.BookingChannel),
                 FormatHelper.FormatPaymentMethod(ord.PaymentMethod),
                 FormatHelper.FormatVnd(ord.TotalAmount),
                 FormatHelper.FormatStatusLabel(ord.Status),

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using CinemaManageProject.Helpers;
+using CinemaManageProject.Models;
 using CinemaManageProject.ViewModels;
 using CinemaManageProject.ViewModels.Customer;
 
@@ -20,13 +21,13 @@ public partial class CustomerBrowseView : UserControl
 
     private void OnFilterNowShowingClick(object sender, RoutedEventArgs e)
     {
-        ViewModel?.SetStatusFilter("NowShowing");
+        ViewModel?.SetStatusFilter(nameof(MovieStatus.NowShowing));
         PosterStripScrollViewer.ScrollToHorizontalOffset(0);
     }
 
     private void OnFilterComingSoonClick(object sender, RoutedEventArgs e)
     {
-        ViewModel?.SetStatusFilter("ComingSoon");
+        ViewModel?.SetStatusFilter(nameof(MovieStatus.ComingSoon));
         PosterStripScrollViewer.ScrollToHorizontalOffset(0);
     }
 

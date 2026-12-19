@@ -1,4 +1,6 @@
+using System.Globalization;
 using CinemaManageProject.Helpers;
+using CinemaManageProject.Models;
 using Dapper;
 using Microsoft.Data.Sqlite;
 
@@ -14,8 +16,8 @@ public sealed record ShowtimeMovieOption
 
     public string DisplayLabel => Status switch
     {
-        "Ended" => $"{Title} ({DurationMinutes}p - Ngừng chiếu)",
-        "ComingSoon" => $"{Title} ({DurationMinutes}p - Sắp chiếu)",
+        nameof(MovieStatus.Ended) => $"{Title} ({DurationMinutes}p - Ngừng chiếu)",
+        nameof(MovieStatus.ComingSoon) => $"{Title} ({DurationMinutes}p - Sắp chiếu)",
         _ => $"{Title} ({DurationMinutes}p)"
     };
 
@@ -160,70 +162,133 @@ public static class ShowtimeData
 
     public static ShowtimeSaveResult SaveShowtime(int? showtimeId, ShowtimeSaveInput input)
     {
-        using SqliteConnection conn = DatabaseHelper.OpenConnection();
-        using SqliteTransaction tx = conn.BeginTransaction();
-
-        if (showtimeId.HasValue)
+        if (input.BaseTicketPrice < 0m)
         {
-            string? coreGuardError = CheckActiveTicketCoreLock(conn, tx, showtimeId.Value, input);
-            if (coreGuardError is not null)
-            {
-                return new ShowtimeSaveResult(false, showtimeId.Value, coreGuardError);
-            }
+            return new ShowtimeSaveResult(false, showtimeId ?? 0, "Giá vé cơ bản không được nhỏ hơn 0.");
         }
 
-        if (input.Status != "Cancelled")
+        if (!DateTime.TryParseExact(input.StartTimeSql, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime startDt)
+            || !DateTime.TryParseExact(input.EndTimeSql, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime endDt)
+            || endDt <= startDt)
         {
-            string? conflictError = FindRoomConflictError(conn, tx, showtimeId, input.RoomId, input.StartTimeSql, input.EndTimeSql);
-            if (conflictError is not null)
-            {
-                return new ShowtimeSaveResult(false, showtimeId ?? 0, conflictError);
-            }
+            return new ShowtimeSaveResult(false, showtimeId ?? 0, "Giờ kết thúc suất chiếu phải lớn hơn giờ bắt đầu.");
         }
 
-        int savedId;
-        if (showtimeId.HasValue)
+        try
         {
-            savedId = showtimeId.Value;
-            conn.Execute(
-                """
-                UPDATE Showtimes
-                SET MovieId = @MovieId,
-                    RoomId = @RoomId,
-                    StartTime = @StartTimeSql,
-                    EndTime = @EndTimeSql,
-                    BaseTicketPrice = @BaseTicketPrice,
-                    Format = @Format,
-                    Status = @Status
-                WHERE ShowtimeId = @ShowtimeId;
-                """,
-                new
+            using SqliteConnection conn = DatabaseHelper.OpenConnection();
+            using SqliteTransaction tx = conn.BeginTransaction(deferred: false);
+
+            ShowtimeLockRow? existing = null;
+            if (showtimeId.HasValue)
+            {
+                existing = LoadExistingShowtime(conn, tx, showtimeId.Value);
+                if (existing is null)
                 {
-                    ShowtimeId = savedId,
-                    input.MovieId,
-                    input.RoomId,
-                    input.StartTimeSql,
-                    input.EndTimeSql,
-                    input.BaseTicketPrice,
-                    input.Format,
-                    input.Status
-                },
-                tx);
-        }
-        else
-        {
-            savedId = conn.ExecuteScalar<int>(
-                """
-                INSERT INTO Showtimes (MovieId, RoomId, StartTime, EndTime, BaseTicketPrice, Format, Status, CreatedByUserId)
-                VALUES (@MovieId, @RoomId, @StartTimeSql, @EndTimeSql, @BaseTicketPrice, @Format, @Status, @CreatedByUserId);
-                SELECT last_insert_rowid();
-                """,
-                input,
-                tx);
-        }
+                    return new ShowtimeSaveResult(false, showtimeId.Value, "Không tìm thấy suất chiếu cần cập nhật.");
+                }
 
-        tx.Commit();
-        return new ShowtimeSaveResult(true, savedId, null);
+                string? coreGuardError = CheckActiveTicketCoreLock(existing, input);
+                if (coreGuardError is not null)
+                {
+                    return new ShowtimeSaveResult(false, showtimeId.Value, coreGuardError);
+                }
+            }
+
+            bool isActiveSlot = input.Status is nameof(ShowtimeStatus.OpenForSale) or nameof(ShowtimeStatus.Scheduled);
+            bool hasActiveTickets = existing is not null && existing.ActiveTickets > 0;
+
+            if (existing is null || existing.MovieId != input.MovieId || (isActiveSlot && !hasActiveTickets))
+            {
+                string? movieStatus = conn.QueryFirstOrDefault<string>(
+                    "SELECT Status FROM Movies WHERE MovieId = @id LIMIT 1;",
+                    new { id = input.MovieId },
+                    tx);
+                if (movieStatus is null)
+                {
+                    return new ShowtimeSaveResult(false, showtimeId ?? 0, "Không tìm thấy phim đã chọn.");
+                }
+
+                if (movieStatus == nameof(MovieStatus.Ended))
+                {
+                    return new ShowtimeSaveResult(false, showtimeId ?? 0, "Phim đã ngừng chiếu, không thể xếp suất chiếu mới.");
+                }
+            }
+
+            if (existing is null || existing.RoomId != input.RoomId || (isActiveSlot && !hasActiveTickets))
+            {
+                bool? roomIsActive = conn.QueryFirstOrDefault<bool?>(
+                    "SELECT IsActive FROM Rooms WHERE RoomId = @id LIMIT 1;",
+                    new { id = input.RoomId },
+                    tx);
+                if (!roomIsActive.HasValue)
+                {
+                    return new ShowtimeSaveResult(false, showtimeId ?? 0, "Không tìm thấy phòng chiếu đã chọn.");
+                }
+
+                if (!roomIsActive.Value)
+                {
+                    return new ShowtimeSaveResult(false, showtimeId ?? 0, "Phòng chiếu đang tạm đóng, không thể xếp suất chiếu.");
+                }
+            }
+
+            if (input.Status != nameof(ShowtimeStatus.Cancelled))
+            {
+                string? conflictError = FindRoomConflictError(conn, tx, showtimeId, input.RoomId, input.StartTimeSql, input.EndTimeSql);
+                if (conflictError is not null)
+                {
+                    return new ShowtimeSaveResult(false, showtimeId ?? 0, conflictError);
+                }
+            }
+
+            int savedId;
+            if (showtimeId.HasValue)
+            {
+                savedId = showtimeId.Value;
+                conn.Execute(
+                    """
+                    UPDATE Showtimes
+                    SET MovieId = @MovieId,
+                        RoomId = @RoomId,
+                        StartTime = @StartTimeSql,
+                        EndTime = @EndTimeSql,
+                        BaseTicketPrice = @BaseTicketPrice,
+                        Format = @Format,
+                        Status = @Status
+                    WHERE ShowtimeId = @ShowtimeId;
+                    """,
+                    new
+                    {
+                        ShowtimeId = savedId,
+                        input.MovieId,
+                        input.RoomId,
+                        input.StartTimeSql,
+                        input.EndTimeSql,
+                        input.BaseTicketPrice,
+                        input.Format,
+                        input.Status
+                    },
+                    tx);
+            }
+            else
+            {
+                savedId = conn.ExecuteScalar<int>(
+                    """
+                    INSERT INTO Showtimes (MovieId, RoomId, StartTime, EndTime, BaseTicketPrice, Format, Status, CreatedByUserId)
+                    VALUES (@MovieId, @RoomId, @StartTimeSql, @EndTimeSql, @BaseTicketPrice, @Format, @Status, @CreatedByUserId);
+                    SELECT last_insert_rowid();
+                    """,
+                    input,
+                    tx);
+            }
+
+            tx.Commit();
+            return new ShowtimeSaveResult(true, savedId, null);
+        }
+        catch (SqliteException ex)
+        {
+            return new ShowtimeSaveResult(false, showtimeId ?? 0, $"Không thể lưu suất chiếu: {ex.Message}");
+        }
     }
 
     public static int CountShowtimeTickets(int showtimeId)
@@ -242,9 +307,9 @@ public static class ShowtimeData
     {
         string prefix = roomType switch
         {
-            "IMAX" => "IMAX",
-            "Standard3D" => "3D",
-            "VIP" => "VIP",
+            nameof(RoomType.IMAX) => "IMAX",
+            nameof(RoomType.Standard3D) => "3D",
+            nameof(RoomType.VIP) => "VIP",
             _ => "2D"
         };
 
@@ -257,11 +322,7 @@ public static class ShowtimeData
         return $"{prefix} {suffix}";
     }
 
-    private static string? CheckActiveTicketCoreLock(
-        SqliteConnection conn,
-        SqliteTransaction tx,
-        int showtimeId,
-        ShowtimeSaveInput input)
+    private static ShowtimeLockRow? LoadExistingShowtime(SqliteConnection conn, SqliteTransaction tx, int showtimeId)
     {
         const string sql = """
             SELECT MovieId, RoomId, StartTime, BaseTicketPrice,
@@ -269,13 +330,11 @@ public static class ShowtimeData
             FROM Showtimes s
             WHERE s.ShowtimeId = @id;
             """;
+        return conn.QueryFirstOrDefault<ShowtimeLockRow>(sql, new { id = showtimeId }, tx);
+    }
 
-        ShowtimeLockRow? existing = conn.QueryFirstOrDefault<ShowtimeLockRow>(sql, new { id = showtimeId }, tx);
-        if (existing is null)
-        {
-            return "Không tìm thấy suất chiếu cần cập nhật.";
-        }
-
+    private static string? CheckActiveTicketCoreLock(ShowtimeLockRow existing, ShowtimeSaveInput input)
+    {
         if (existing.ActiveTickets <= 0)
         {
             return null;

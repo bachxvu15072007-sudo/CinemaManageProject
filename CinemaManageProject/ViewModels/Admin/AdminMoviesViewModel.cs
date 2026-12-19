@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows.Media;
 using CinemaManageProject.Data;
 using CinemaManageProject.Helpers;
+using CinemaManageProject.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Admin;
@@ -69,13 +70,13 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
     private string _language = "Phụ đề Tiếng Việt";
 
     [ObservableProperty]
-    private string _releaseDateText = DateTime.Today.ToString("dd/MM/yyyy");
+    private string _releaseDateText = DateTime.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
     [ObservableProperty]
     private string _endDateText = string.Empty;
 
     [ObservableProperty]
-    private string _selectedAgeRating = "P";
+    private string _selectedAgeRating = nameof(AgeRating.P);
 
     [ObservableProperty]
     private SelectOption<string>? _selectedStatusOption;
@@ -94,21 +95,15 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
 
     public AdminMoviesViewModel()
     {
-        AgeRatingOptions = ["P", "K", "T13", "T16", "T18"];
-        AgeRatingFilterOptions = ["Tất cả", "P", "K", "T13", "T16", "T18"];
+        AgeRatingOptions = Enum.GetNames<AgeRating>();
+        AgeRatingFilterOptions = ["Tất cả", .. AgeRatingOptions];
         StatusOptions =
         [
-            new("NowShowing", "Đang chiếu"),
-            new("ComingSoon", "Sắp chiếu"),
-            new("Ended", "Ngừng chiếu")
+            new(nameof(MovieStatus.NowShowing), "Đang chiếu"),
+            new(nameof(MovieStatus.ComingSoon), "Sắp chiếu"),
+            new(nameof(MovieStatus.Ended), "Ngừng chiếu")
         ];
-        StatusFilterOptions =
-        [
-            new("All", "Tất cả"),
-            new("NowShowing", "Đang chiếu"),
-            new("ComingSoon", "Sắp chiếu"),
-            new("Ended", "Ngừng chiếu")
-        ];
+        StatusFilterOptions = [new("All", "Tất cả"), .. StatusOptions];
 
         _selectedStatusOption = StatusOptions[0];
         _selectedStatusFilterOption = StatusFilterOptions[0];
@@ -250,33 +245,57 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
             return;
         }
 
-        int genreId = MovieData.InsertGenre(name);
-        GenreOptions.Add(new GenreSelectionItem(genreId, name) { IsSelected = true });
-        GenreFilterOptions.Add(new(genreId, name));
-        NewGenreName = string.Empty;
-        SuccessMessage = $"Đã thêm thể loại \"{name}\".";
+        try
+        {
+            int genreId = MovieData.InsertGenre(name);
+            GenreOptions.Add(new GenreSelectionItem(genreId, name) { IsSelected = true });
+            GenreFilterOptions.Add(new(genreId, name));
+            NewGenreName = string.Empty;
+            SuccessMessage = $"Đã thêm thể loại \"{name}\".";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Không thể thêm thể loại: {ex.Message}";
+        }
     }
 
     public void SaveMovie()
     {
         ClearMessages();
-        if (!TryBuildMovieInput(out MovieSaveInput? input))
+        if (!TryBuildMovieInput(out MovieSaveInput? input, out string? copiedPosterPath))
         {
             return;
         }
 
-        bool wasEdit = _editingMovieId.HasValue;
-        int savedId = MovieData.SaveMovie(_editingMovieId, input!);
+        try
+        {
+            bool wasEdit = _editingMovieId.HasValue;
+            int savedId = MovieData.SaveMovie(_editingMovieId, input!);
 
-        _editingMovieId = savedId;
-        _pendingPosterSourcePath = null;
-        _posterPath = input!.PosterPath;
-        NotifyModeChanged();
+            _editingMovieId = savedId;
+            _pendingPosterSourcePath = null;
+            _posterPath = input!.PosterPath;
+            NotifyModeChanged();
 
-        LoadData();
-        SuccessMessage = wasEdit
-            ? $"Đã cập nhật phim \"{input.Title}\"."
-            : $"Đã thêm phim mới \"{input.Title}\".";
+            LoadData();
+            SuccessMessage = wasEdit
+                ? $"Đã cập nhật phim \"{input.Title}\"."
+                : $"Đã thêm phim mới \"{input.Title}\".";
+        }
+        catch (Exception ex)
+        {
+            if (!string.IsNullOrWhiteSpace(copiedPosterPath))
+            {
+                try
+                {
+                    string fullCopied = PosterHelper.ResolvePosterFullPath(copiedPosterPath);
+                    if (File.Exists(fullCopied)) File.Delete(fullCopied);
+                }
+                catch { }
+            }
+
+            ErrorMessage = $"Không thể lưu thông tin phim: {ex.Message}";
+        }
     }
 
     public bool CanDeleteSelectedMovie(out string movieTitle)
@@ -307,7 +326,15 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
         }
 
         string deletedTitle = (Title ?? string.Empty).Trim();
-        MovieData.DeleteMovie(_editingMovieId.Value);
+        try
+        {
+            MovieData.DeleteMovie(_editingMovieId.Value);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Không thể xóa phim (có thể vừa phát sinh suất chiếu): {ex.Message}";
+            return;
+        }
 
         SelectedMovie = null;
         ResetFormFields();
@@ -381,9 +408,9 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
         Cast = movie.Cast ?? string.Empty;
         DurationText = movie.DurationMinutes.ToString(CultureInfo.InvariantCulture);
         Language = movie.Language;
-        ReleaseDateText = FormatDisplayDate(movie.ReleaseDateSql);
-        EndDateText = string.IsNullOrWhiteSpace(movie.EndDateSql) ? string.Empty : FormatDisplayDate(movie.EndDateSql);
-        SelectedAgeRating = AgeRatingOptions.Contains(movie.AgeRatingText) ? movie.AgeRatingText : "P";
+        ReleaseDateText = FormatHelper.FormatSqlDateTime(movie.ReleaseDateSql, "dd/MM/yyyy");
+        EndDateText = string.IsNullOrWhiteSpace(movie.EndDateSql) ? string.Empty : FormatHelper.FormatSqlDateTime(movie.EndDateSql, "dd/MM/yyyy");
+        SelectedAgeRating = AgeRatingOptions.Contains(movie.AgeRatingText) ? movie.AgeRatingText : nameof(AgeRating.P);
         SelectedStatusOption = StatusOptions.FirstOrDefault(s => s.Value == movie.Status) ?? StatusOptions[0];
         Description = movie.Description ?? string.Empty;
 
@@ -407,9 +434,9 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
         Cast = string.Empty;
         DurationText = string.Empty;
         Language = "Phụ đề Tiếng Việt";
-        ReleaseDateText = DateTime.Today.ToString("dd/MM/yyyy");
+        ReleaseDateText = DateTime.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         EndDateText = string.Empty;
-        SelectedAgeRating = "P";
+        SelectedAgeRating = nameof(AgeRating.P);
         SelectedStatusOption = StatusOptions[0];
         NewGenreName = string.Empty;
         Description = string.Empty;
@@ -423,9 +450,10 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
         NotifyModeChanged();
     }
 
-    private bool TryBuildMovieInput(out MovieSaveInput? input)
+    private bool TryBuildMovieInput(out MovieSaveInput? input, out string? copiedPosterPath)
     {
         input = null;
+        copiedPosterPath = null;
         List<int> genreIds = GenreOptions.Where(g => g.IsSelected).Select(g => g.GenreId).ToList();
 
         if (string.IsNullOrWhiteSpace(Title)) { ErrorMessage = "Tên phim không được để trống."; return false; }
@@ -447,9 +475,20 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
 
         if (genreIds.Count == 0) { ErrorMessage = "Vui lòng chọn ít nhất 1 thể loại cho phim."; return false; }
 
-        string? posterPath = !string.IsNullOrWhiteSpace(_pendingPosterSourcePath) && File.Exists(_pendingPosterSourcePath)
-            ? PosterHelper.SavePosterFile(_pendingPosterSourcePath)
-            : _posterPath;
+        string? posterPath = _posterPath;
+        if (!string.IsNullOrWhiteSpace(_pendingPosterSourcePath) && File.Exists(_pendingPosterSourcePath))
+        {
+            try
+            {
+                copiedPosterPath = PosterHelper.SavePosterFile(_pendingPosterSourcePath);
+                posterPath = copiedPosterPath;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                ErrorMessage = $"Không thể sao chép file ảnh poster: {ex.Message}";
+                return false;
+            }
+        }
 
         input = new MovieSaveInput(
             Title.Trim(),
@@ -463,7 +502,7 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
             Language.Trim(),
             TrimOrNull(Description),
             posterPath,
-            SelectedStatusOption?.Value ?? "NowShowing",
+            SelectedStatusOption?.Value ?? nameof(MovieStatus.NowShowing),
             genreIds);
         return true;
     }
@@ -485,8 +524,11 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
             return;
         }
 
-        PosterPreview = PosterHelper.LoadPosterBitmap(fullPath);
-        PosterFileName = Path.GetFileName(storedPath);
+        ImageSource? loaded = PosterHelper.TryLoadPoster(fullPath);
+        PosterPreview = loaded;
+        PosterFileName = loaded is null
+            ? $"File ảnh bị lỗi ({Path.GetFileName(storedPath)})"
+            : Path.GetFileName(storedPath);
     }
 
     private void NotifyModeChanged()
@@ -501,11 +543,6 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
 
     private static bool TryParseDate(string input, out DateOnly date)
         => DateOnly.TryParseExact(input.Trim(), DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
-
-    private static string FormatDisplayDate(string sqlDate)
-        => DateOnly.TryParseExact(sqlDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly d)
-            ? d.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
-            : sqlDate;
 
     private static string? TrimOrNull(string? value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

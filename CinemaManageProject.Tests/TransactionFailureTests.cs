@@ -186,6 +186,51 @@ public sealed class TransactionFailureTests
         Assert.DoesNotContain(MovieData.LoadAllMovies(), m => m.Title == "Phim Phải Bị Rollback");
     }
 
+    [Fact]
+    public void DatabaseConstraint_DuplicateActiveSeatTicket_IsBlockedAndAllowsRebookAfterCancel()
+    {
+        ShowtimeSeatRow freeSeat = BookingData.LoadShowtimeSeatMap(showtimeId: 7).First(s => s.IsActive && !s.IsBooked);
+
+        BookingCreateResult first = BookingData.CreateOrder(new BookingCreateInput(
+            ShowtimeId: 7,
+            SeatIds: [freeSeat.SeatId],
+            StaffUserId: null,
+            CustomerId: 1,
+            BookingChannel: "SelfService",
+            PointsUsed: 0,
+            PaymentMethod: "BankTransfer",
+            CashReceived: 0m,
+            Note: "Test partial unique index"));
+        Assert.True(first.Succeeded);
+
+        // Chèn trực tiếp 1 vé Booked trùng (ShowtimeId, SeatId) phải bị UX_Tickets_ActiveSeat chặn ngay ở SQLite
+        using (SqliteConnection conn = DatabaseHelper.OpenConnection())
+        {
+            Assert.Throws<SqliteException>(() => conn.Execute(
+                """
+                INSERT INTO Tickets (TicketCode, OrderId, ShowtimeId, SeatId, UnitPrice, Status)
+                VALUES ('VE-DUP-TEST-01', @oid, 7, @sid, 80000, 'Booked');
+                """,
+                new { oid = first.OrderId, sid = freeSeat.SeatId }));
+        }
+
+        // Sau khi hủy vé đầu tiên, cùng ghế đó phải đặt lại được bình thường
+        CustomerMyTicketRow createdTicket = BookingData.LoadMyTickets(1).Single(t => t.OrderId == first.OrderId);
+        Assert.True(BookingData.CancelCustomerTicket(createdTicket.TicketId, 1).Succeeded);
+
+        BookingCreateResult rebook = BookingData.CreateOrder(new BookingCreateInput(
+            ShowtimeId: 7,
+            SeatIds: [freeSeat.SeatId],
+            StaffUserId: null,
+            CustomerId: 1,
+            BookingChannel: "SelfService",
+            PointsUsed: 0,
+            PaymentMethod: "BankTransfer",
+            CashReceived: 0m,
+            Note: "Đặt lại sau khi hủy"));
+        Assert.True(rebook.Succeeded);
+    }
+
     private static (int Orders, int Tickets) CountOrdersAndTickets()
     {
         using SqliteConnection conn = DatabaseHelper.OpenConnection();

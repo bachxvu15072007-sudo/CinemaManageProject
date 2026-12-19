@@ -45,28 +45,26 @@ public sealed record RoomSeatRow
     public bool IsActive { get; init; }
 }
 
-public sealed record SeatOrderRow(
-    string OrderCode,
-    string TicketCode,
-    string MovieTitle,
-    string ShowtimeStart,
-    string CustomerName,
-    string TicketStatus);
+public sealed record SeatOrderRow
+{
+    public string OrderCode { get; init; } = string.Empty;
+    public string TicketCode { get; init; } = string.Empty;
+    public string MovieTitle { get; init; } = string.Empty;
+    public string StartTimeSql { get; init; } = string.Empty;
+    public string CustomerName { get; init; } = string.Empty;
+    public string Status { get; init; } = string.Empty;
+
+    public string ShowtimeStart => FormatHelper.FormatSqlDateTime(StartTimeSql, "dd/MM/yyyy HH:mm");
+    public string TicketStatus => FormatHelper.FormatStatusLabel(Status);
+}
+
+public sealed record SeatToggleResult(bool Succeeded, string? ErrorMessage);
 
 /// <summary>
 /// Truy vấn SQLite bằng Dapper cho phòng chiếu, sơ đồ ghế, đơn hàng theo ghế và cập nhật bảo trì ghế.
 /// </summary>
 public static class RoomData
 {
-    private sealed class SeatOrderSqlRow
-    {
-        public string OrderCode { get; init; } = string.Empty;
-        public string TicketCode { get; init; } = string.Empty;
-        public string MovieTitle { get; init; } = string.Empty;
-        public string StartTimeSql { get; init; } = string.Empty;
-        public string CustomerName { get; init; } = string.Empty;
-        public string Status { get; init; } = string.Empty;
-    }
 
     public static List<AdminRoomRow> LoadAllRooms()
     {
@@ -117,20 +115,58 @@ public static class RoomData
             LIMIT 20;
             """;
 
-        return conn.Query<SeatOrderSqlRow>(sql, new { sid = seatId })
-            .Select(r => new SeatOrderRow(
-                r.OrderCode,
-                r.TicketCode,
-                r.MovieTitle,
-                FormatHelper.FormatSqlDateTime(r.StartTimeSql, "dd/MM/yyyy HH:mm"),
-                r.CustomerName,
-                FormatHelper.FormatStatusLabel(r.Status)))
-            .ToList();
+        return conn.Query<SeatOrderRow>(sql, new { sid = seatId }).AsList();
     }
 
     public static int CountActiveTicketsForSeat(int seatId)
     {
         using SqliteConnection conn = DatabaseHelper.OpenConnection();
+        return CountActiveTicketsForSeat(conn, transaction: null, seatId);
+    }
+
+    /// <summary>
+    /// Chuyển trạng thái bảo trì/khả dụng cho ghế trong 1 transaction để tránh đặt trùng khi vừa khóa ghế.
+    /// </summary>
+    public static SeatToggleResult TrySetSeatActive(int seatId, bool isActive, string? seatCode = null)
+    {
+        try
+        {
+            using SqliteConnection conn = DatabaseHelper.OpenConnection();
+            using SqliteTransaction tx = conn.BeginTransaction(deferred: false);
+
+            if (!isActive)
+            {
+                int activeTickets = CountActiveTicketsForSeat(conn, tx, seatId);
+                if (activeTickets > 0)
+                {
+                    string label = string.IsNullOrWhiteSpace(seatCode) ? $"#{seatId}" : seatCode;
+                    return new SeatToggleResult(
+                        false,
+                        $"Ghế {label} đang có {activeTickets} vé đã đặt ở suất chiếu sắp tới, không thể chuyển sang bảo trì.");
+                }
+            }
+
+            int updated = conn.Execute(
+                "UPDATE Seats SET IsActive = @active WHERE SeatId = @id;",
+                new { active = isActive ? 1 : 0, id = seatId },
+                tx);
+
+            if (updated != 1)
+            {
+                return new SeatToggleResult(false, "Không tìm thấy ghế cần cập nhật.");
+            }
+
+            tx.Commit();
+            return new SeatToggleResult(true, null);
+        }
+        catch (SqliteException ex)
+        {
+            return new SeatToggleResult(false, $"Không thể cập nhật trạng thái ghế: {ex.Message}");
+        }
+    }
+
+    private static int CountActiveTicketsForSeat(SqliteConnection conn, SqliteTransaction? transaction, int seatId)
+    {
         const string sql = """
             SELECT COUNT(*)
             FROM Tickets t
@@ -139,14 +175,6 @@ public static class RoomData
               AND t.Status IN ('Booked', 'CheckedIn')
               AND s.Status IN ('Scheduled', 'OpenForSale');
             """;
-        return conn.ExecuteScalar<int>(sql, new { sid = seatId });
-    }
-
-    public static void SetSeatActive(int seatId, bool isActive)
-    {
-        using SqliteConnection conn = DatabaseHelper.OpenConnection();
-        conn.Execute(
-            "UPDATE Seats SET IsActive = @active WHERE SeatId = @id;",
-            new { active = isActive ? 1 : 0, id = seatId });
+        return conn.ExecuteScalar<int>(sql, new { sid = seatId }, transaction);
     }
 }

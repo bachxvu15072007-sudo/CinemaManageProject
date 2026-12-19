@@ -1,4 +1,5 @@
 using CinemaManageProject.Helpers;
+using CinemaManageProject.Models;
 using Dapper;
 using Microsoft.Data.Sqlite;
 
@@ -31,9 +32,9 @@ public sealed record AdminOrderSummaryRow(
     string CreatedAtDisplay,
     string PaidAtDisplay)
 {
-    public bool IsRevenueEffective => Status != "Cancelled";
-    public bool IsCancelled => Status == "Cancelled";
-    public bool HasCashDetails => PaymentMethod == "Cash";
+    public bool IsRevenueEffective => Status != nameof(OrderStatus.Cancelled);
+    public bool IsCancelled => Status == nameof(OrderStatus.Cancelled);
+    public bool HasCashDetails => PaymentMethod == nameof(Models.PaymentMethod.Cash);
     public decimal RefundAdjustmentAmount => Math.Max(0m, SubTotalAmount - DiscountAmount - TotalAmount);
     public bool HasRefundAdjustment => RefundAdjustmentAmount > 0m;
     public bool HasDiscountOrPoints => PointsUsed > 0 || DiscountAmount > 0m;
@@ -69,7 +70,7 @@ public sealed record OrderTicketDetailRow
     public string ShowtimeDisplay => FormatHelper.FormatSqlDateTime(ShowtimeStartSql, "dd/MM/yyyy HH:mm");
     public string UnitPriceText => FormatHelper.FormatVnd(UnitPrice);
     public string StatusDisplay => FormatHelper.FormatStatusLabel(Status);
-    public bool IsEffective => Status != "Cancelled";
+    public bool IsEffective => Status != nameof(TicketStatus.Cancelled);
 }
 
 /// <summary>
@@ -138,7 +139,7 @@ public static class OrderData
         return conn.Query<OrderSqlRow>(sql)
             .Select(r =>
             {
-                string staffDisplay = r.BookingChannel == "SelfService"
+                string staffDisplay = r.BookingChannel == nameof(BookingChannel.SelfService)
                     ? "Khách tự đặt (App)"
                     : r.StaffUserId is null
                         ? "Nhân viên quầy"
@@ -152,7 +153,7 @@ public static class OrderData
                     : CleanOrFallback(r.CustomerPhone, "Chưa cập nhật");
 
                 string? cleanPaidAt = CleanOrNull(r.PaidAtSql);
-                string paidAtDisplay = r.Status == "Cancelled"
+                string paidAtDisplay = r.Status == nameof(OrderStatus.Cancelled)
                     ? "Chưa thu tiền / Đã hủy"
                     : cleanPaidAt is null
                         ? "Chưa ghi nhận"
@@ -167,7 +168,7 @@ public static class OrderData
                     customerName,
                     customerPhone,
                     r.BookingChannel,
-                    r.BookingChannel == "SelfService" ? "Tự đặt" : "Tại quầy",
+                    FormatHelper.FormatBookingChannel(r.BookingChannel),
                     r.TotalTickets,
                     r.ActiveTicketsCount,
                     r.SubTotalAmount,

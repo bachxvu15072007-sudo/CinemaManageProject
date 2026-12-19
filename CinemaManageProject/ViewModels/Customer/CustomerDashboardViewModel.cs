@@ -107,8 +107,8 @@ public sealed partial class CustomerDashboardViewModel : ViewModelBase
     }
 
     public string? AllFilterTag => SelectedFilter == "All" ? "Active" : null;
-    public string? NowShowingFilterTag => SelectedFilter == "NowShowing" ? "Active" : null;
-    public string? ComingSoonFilterTag => SelectedFilter == "ComingSoon" ? "Active" : null;
+    public string? NowShowingFilterTag => SelectedFilter == nameof(MovieStatus.NowShowing) ? "Active" : null;
+    public string? ComingSoonFilterTag => SelectedFilter == nameof(MovieStatus.ComingSoon) ? "Active" : null;
 
     public bool HasSelectedMovie => SelectedMovie is not null;
     public bool HasNoMovies => Movies.Count == 0;
@@ -149,7 +149,7 @@ public sealed partial class CustomerDashboardViewModel : ViewModelBase
         _allMovies.Clear();
         foreach (CustomerDashboardMovieDto mov in data.Movies)
         {
-            bool nowShowing = mov.Status == "NowShowing";
+            bool nowShowing = mov.Status == nameof(MovieStatus.NowShowing);
             string priceText = mov.MinOpenPrice.HasValue
                 ? $"Từ {FormatHelper.FormatVnd(mov.MinOpenPrice.Value)}"
                 : "Chưa mở bán";
@@ -173,14 +173,8 @@ public sealed partial class CustomerDashboardViewModel : ViewModelBase
         ApplyFilter();
 
         MyTickets.Clear();
-        int bookedCount = 0;
         foreach (CustomerDashboardTicketDto tk in data.MyTickets)
         {
-            if (tk.Status == "Booked")
-            {
-                bookedCount++;
-            }
-
             MyTickets.Add(new CustomerTicketRow(
                 tk.TicketCode,
                 tk.MovieTitle,
@@ -190,7 +184,7 @@ public sealed partial class CustomerDashboardViewModel : ViewModelBase
                 FormatHelper.FormatStatusLabel(tk.Status)));
         }
 
-        ActiveTicketsText = $"{bookedCount} vé chờ chiếu";
+        ActiveTicketsText = $"{data.PendingTicketsCount} vé chờ chiếu";
         OnPropertyChanged(nameof(HasNoTickets));
     }
 
@@ -201,8 +195,8 @@ public sealed partial class CustomerDashboardViewModel : ViewModelBase
         Movies.Clear();
         IEnumerable<CustomerMovieRow> rows = SelectedFilter switch
         {
-            "NowShowing" => _allMovies.Where(m => m.IsNowShowing),
-            "ComingSoon" => _allMovies.Where(m => !m.IsNowShowing),
+            nameof(MovieStatus.NowShowing) => _allMovies.Where(m => m.IsNowShowing),
+            nameof(MovieStatus.ComingSoon) => _allMovies.Where(m => !m.IsNowShowing),
             _ => _allMovies
         };
 

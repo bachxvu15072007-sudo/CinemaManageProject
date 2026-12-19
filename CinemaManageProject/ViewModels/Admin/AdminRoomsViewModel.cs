@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CinemaManageProject.Data;
 using CinemaManageProject.Helpers;
+using CinemaManageProject.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Admin;
@@ -48,7 +49,7 @@ public sealed partial class SeatCellItem : ViewModelBase
     public string SeatType { get; }
     public decimal PriceMultiplier { get; }
 
-    public bool IsCouple => SeatType == "Couple";
+    public bool IsCouple => SeatType == nameof(Models.SeatType.Couple);
     public string SeatTypeDisplay => FormatHelper.FormatSeatType(SeatType);
     public string MultiplierText => $"×{PriceMultiplier.ToString("0.00", CultureInfo.InvariantCulture)}";
     public string PositionText => $"Hàng {RowLabel} • Ghế số {SeatNumber}";
@@ -169,18 +170,14 @@ public sealed partial class AdminRoomsViewModel : ViewModelBase
         }
 
         bool targetAvailable = !SelectedSeat.IsAvailable;
-        if (!targetAvailable)
+        string code = SelectedSeat.SeatCode;
+        SeatToggleResult result = RoomData.TrySetSeatActive(SelectedSeat.SeatId, targetAvailable, code);
+        if (!result.Succeeded)
         {
-            int activeTickets = RoomData.CountActiveTicketsForSeat(SelectedSeat.SeatId);
-            if (activeTickets > 0)
-            {
-                ErrorMessage = $"Ghế {SelectedSeat.SeatCode} đang có {activeTickets} vé đã đặt ở suất chiếu sắp tới, không thể chuyển sang bảo trì.";
-                return;
-            }
+            ErrorMessage = result.ErrorMessage ?? "Không thể cập nhật trạng thái ghế.";
+            return;
         }
 
-        RoomData.SetSeatActive(SelectedSeat.SeatId, targetAvailable);
-        string code = SelectedSeat.SeatCode;
         _selectedSeatId = SelectedSeat.SeatId;
 
         LoadData();

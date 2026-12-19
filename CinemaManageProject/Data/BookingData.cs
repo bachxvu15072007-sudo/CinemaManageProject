@@ -1,5 +1,6 @@
 using System.Globalization;
 using CinemaManageProject.Helpers;
+using CinemaManageProject.Models;
 using Dapper;
 using Microsoft.Data.Sqlite;
 
@@ -62,7 +63,7 @@ public sealed record BookingCustomerSummary
     public string? Email { get; init; }
     public int LoyaltyPoints { get; init; }
     public decimal TotalSpent { get; init; }
-    public string Tier { get; init; } = "Member";
+    public string Tier { get; init; } = nameof(CustomerTier.Member);
 
     public string TierDisplay => FormatHelper.FormatTier(Tier);
     public string LoyaltyPointsText => FormatHelper.FormatPoints(LoyaltyPoints);
@@ -146,20 +147,20 @@ public sealed record CustomerMyTicketRow
     public string UnitPriceText => FormatHelper.FormatVnd(UnitPrice);
     public string StatusDisplay => FormatHelper.FormatStatusLabel(TicketStatus);
     public string PaymentDisplay => FormatHelper.FormatPaymentMethod(PaymentMethod);
-    public string ChannelDisplay => BookingChannel == "SelfService" ? "Đặt online" : "Tại quầy";
+    public string ChannelDisplay => FormatHelper.FormatBookingChannel(BookingChannel);
     public string CheckedInAtDisplay => string.IsNullOrWhiteSpace(CheckedInAtSql)
         ? "Chưa soát vé"
         : FormatHelper.FormatSqlDateTime(CheckedInAtSql, "dd/MM/yyyy HH:mm");
     public string OrderCreatedAtDisplay => FormatHelper.FormatSqlDateTime(OrderCreatedAtSql, "dd/MM/yyyy HH:mm");
 
-    public bool IsPending => TicketStatus == "Booked";
-    public bool IsCheckedIn => TicketStatus == "CheckedIn";
-    public bool IsCancelled => TicketStatus == "Cancelled";
+    public bool IsPending => TicketStatus == nameof(Models.TicketStatus.Booked);
+    public bool IsCheckedIn => TicketStatus == nameof(Models.TicketStatus.CheckedIn);
+    public bool IsCancelled => TicketStatus == nameof(Models.TicketStatus.Cancelled);
 
     public bool CanCancel =>
-        TicketStatus == "Booked"
-        && OrderStatus != "Cancelled"
-        && (ShowtimeStatus == "OpenForSale" || ShowtimeStatus == "Scheduled");
+        TicketStatus == nameof(Models.TicketStatus.Booked)
+        && OrderStatus != nameof(Models.OrderStatus.Cancelled)
+        && ShowtimeStatus is nameof(Models.ShowtimeStatus.OpenForSale) or nameof(Models.ShowtimeStatus.Scheduled);
 }
 
 public sealed record CustomerMyOrderRow
@@ -179,7 +180,7 @@ public sealed record CustomerMyOrderRow
     public string MoviesSummary { get; init; } = string.Empty;
     public string TicketCodesSummary { get; init; } = string.Empty;
 
-    public string ChannelDisplay => BookingChannel == "SelfService" ? "Online" : "Tại quầy";
+    public string ChannelDisplay => FormatHelper.FormatBookingChannel(BookingChannel);
     public string PaymentDisplay => FormatHelper.FormatPaymentMethod(PaymentMethod);
     public string StatusDisplay => FormatHelper.FormatStatusLabel(Status);
     public string TicketsText => ActiveTicketsCount != TotalTickets
@@ -208,8 +209,18 @@ public static class BookingData
     public const decimal MaxPointDiscountRatio = 0.50m;
     public const int MaxSeatsPerOrder = 10;
 
+    private const string CustomerSelectSql = """
+        SELECT CustomerId, UserId, FullName, Phone, Email, LoyaltyPoints, TotalSpent, Tier
+        FROM Customers
+        """;
+
     private static readonly HashSet<string> ValidPaymentMethods =
-        ["Cash", "BankTransfer", "Card", "EWallet"];
+    [
+        nameof(PaymentMethod.Cash),
+        nameof(PaymentMethod.BankTransfer),
+        nameof(PaymentMethod.Card),
+        nameof(PaymentMethod.EWallet)
+    ];
 
     private sealed class ShowtimeTxRow
     {
@@ -256,10 +267,10 @@ public static class BookingData
 
     public static string ComputeTier(decimal totalSpent) => totalSpent switch
     {
-        >= 10_000_000m => "Platinum",
-        >= 5_000_000m => "Gold",
-        >= 1_000_000m => "Silver",
-        _ => "Member"
+        >= 10_000_000m => nameof(CustomerTier.Platinum),
+        >= 5_000_000m => nameof(CustomerTier.Gold),
+        >= 1_000_000m => nameof(CustomerTier.Silver),
+        _ => nameof(CustomerTier.Member)
     };
 
     public static List<OpenShowtimeOption> LoadOpenShowtimes(int? movieId = null)
@@ -343,13 +354,9 @@ public static class BookingData
     public static BookingCustomerSummary? FindCustomerByUserId(int userId)
     {
         using SqliteConnection conn = DatabaseHelper.OpenConnection();
-        const string sql = """
-            SELECT CustomerId, UserId, FullName, Phone, Email, LoyaltyPoints, TotalSpent, Tier
-            FROM Customers
-            WHERE UserId = @uid
-            LIMIT 1;
-            """;
-        return conn.QueryFirstOrDefault<BookingCustomerSummary>(sql, new { uid = userId });
+        return conn.QueryFirstOrDefault<BookingCustomerSummary>(
+            $"{CustomerSelectSql} WHERE UserId = @uid LIMIT 1;",
+            new { uid = userId });
     }
 
     public static List<ShowtimeSeatRow> LoadShowtimeSeatMap(int showtimeId)
@@ -391,25 +398,17 @@ public static class BookingData
         }
 
         using SqliteConnection conn = DatabaseHelper.OpenConnection();
-        const string sql = """
-            SELECT CustomerId, UserId, FullName, Phone, Email, LoyaltyPoints, TotalSpent, Tier
-            FROM Customers
-            WHERE Phone = @ph
-            LIMIT 1;
-            """;
-        return conn.QueryFirstOrDefault<BookingCustomerSummary>(sql, new { ph = cleanPhone });
+        return conn.QueryFirstOrDefault<BookingCustomerSummary>(
+            $"{CustomerSelectSql} WHERE Phone = @ph LIMIT 1;",
+            new { ph = cleanPhone });
     }
 
     public static BookingCustomerSummary? FindCustomerById(int customerId)
     {
         using SqliteConnection conn = DatabaseHelper.OpenConnection();
-        const string sql = """
-            SELECT CustomerId, UserId, FullName, Phone, Email, LoyaltyPoints, TotalSpent, Tier
-            FROM Customers
-            WHERE CustomerId = @cid
-            LIMIT 1;
-            """;
-        return conn.QueryFirstOrDefault<BookingCustomerSummary>(sql, new { cid = customerId });
+        return conn.QueryFirstOrDefault<BookingCustomerSummary>(
+            $"{CustomerSelectSql} WHERE CustomerId = @cid LIMIT 1;",
+            new { cid = customerId });
     }
 
     public static BookingCreateResult CreateOrder(BookingCreateInput input)
@@ -425,7 +424,7 @@ public static class BookingData
             return Fail($"Mỗi hóa đơn chỉ được đặt tối đa {MaxSeatsPerOrder} ghế.");
         }
 
-        if (input.BookingChannel != "Counter" && input.BookingChannel != "SelfService")
+        if (input.BookingChannel != nameof(BookingChannel.Counter) && input.BookingChannel != nameof(BookingChannel.SelfService))
         {
             return Fail("Kênh đặt vé không hợp lệ.");
         }
@@ -435,19 +434,19 @@ public static class BookingData
             return Fail("Phương thức thanh toán không hợp lệ.");
         }
 
-        if (input.BookingChannel == "Counter" && (!input.StaffUserId.HasValue || input.StaffUserId.Value <= 0))
+        if (input.BookingChannel == nameof(BookingChannel.Counter) && (!input.StaffUserId.HasValue || input.StaffUserId.Value <= 0))
         {
             return Fail("Thiếu thông tin nhân viên lập hóa đơn tại quầy.");
         }
 
-        if (input.BookingChannel == "SelfService")
+        if (input.BookingChannel == nameof(BookingChannel.SelfService))
         {
             if (!input.CustomerId.HasValue || input.CustomerId.Value <= 0)
             {
                 return Fail("Vui lòng đăng nhập tài khoản hội viên để đặt vé trực tuyến.");
             }
 
-            if (input.PaymentMethod == "Cash")
+            if (input.PaymentMethod == nameof(PaymentMethod.Cash))
             {
                 return Fail("Đặt vé trực tuyến không hỗ trợ thanh toán tiền mặt.");
             }
@@ -466,7 +465,7 @@ public static class BookingData
         try
         {
             using SqliteConnection conn = DatabaseHelper.OpenConnection();
-            using SqliteTransaction tx = conn.BeginTransaction();
+            using SqliteTransaction tx = conn.BeginTransaction(deferred: false);
 
             ShowtimeTxRow? showtime = conn.QueryFirstOrDefault<ShowtimeTxRow>(
                 """
@@ -485,7 +484,7 @@ public static class BookingData
                 return Fail("Không tìm thấy suất chiếu đã chọn.");
             }
 
-            if (showtime.Status != "OpenForSale" || !showtime.RoomIsActive)
+            if (showtime.Status != nameof(ShowtimeStatus.OpenForSale) || !showtime.RoomIsActive)
             {
                 return Fail("Suất chiếu này hiện không còn mở bán vé.");
             }
@@ -565,7 +564,7 @@ public static class BookingData
             decimal cashReceived = 0m;
             decimal changeAmount = 0m;
 
-            if (input.PaymentMethod == "Cash")
+            if (input.PaymentMethod == nameof(PaymentMethod.Cash))
             {
                 if (input.CashReceived < totalAmount)
                 {
@@ -578,7 +577,7 @@ public static class BookingData
 
             string orderCode = GenerateUniqueOrderCode(conn, tx);
             string? cleanNote = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim();
-            int? staffUserId = input.BookingChannel == "Counter" ? input.StaffUserId : null;
+            int? staffUserId = input.BookingChannel == nameof(BookingChannel.Counter) ? input.StaffUserId : null;
 
             int orderId = conn.ExecuteScalar<int>(
                 """
@@ -704,6 +703,9 @@ public static class BookingData
     private static BookingCreateResult Fail(string message)
         => new(false, 0, string.Empty, [], 0m, 0, 0m, 0m, 0m, 0m, 0, null, null, message);
 
+    private static CancelTicketResult CancelFail(string message, string orderStatus = "")
+        => new(false, orderStatus, 0m, 0, nameof(CustomerTier.Member), message);
+
     private sealed class CancelTicketTxRow
     {
         public int TicketId { get; init; }
@@ -791,7 +793,7 @@ public static class BookingData
         try
         {
             using SqliteConnection conn = DatabaseHelper.OpenConnection();
-            using SqliteTransaction tx = conn.BeginTransaction();
+            using SqliteTransaction tx = conn.BeginTransaction(deferred: false);
 
             CancelTicketTxRow? row = conn.QueryFirstOrDefault<CancelTicketTxRow>(
                 """
@@ -815,17 +817,18 @@ public static class BookingData
 
             if (row is null || row.CustomerId != customerId)
             {
-                return new CancelTicketResult(false, string.Empty, 0m, 0, "Member", "Không tìm thấy vé thuộc tài khoản của bạn.");
+                return CancelFail("Không tìm thấy vé thuộc tài khoản của bạn.");
             }
 
-            if (row.TicketStatus != "Booked")
+            if (row.TicketStatus != nameof(TicketStatus.Booked))
             {
-                return new CancelTicketResult(false, row.OrderStatus, 0m, 0, "Member", "Chỉ có thể hủy vé đang ở trạng thái Chờ soát vé (Booked).");
+                return CancelFail("Chỉ có thể hủy vé đang ở trạng thái Chờ soát vé (Booked).", row.OrderStatus);
             }
 
-            if (row.OrderStatus == "Cancelled" || (row.ShowtimeStatus != "OpenForSale" && row.ShowtimeStatus != "Scheduled"))
+            if (row.OrderStatus == nameof(OrderStatus.Cancelled)
+                || (row.ShowtimeStatus != nameof(ShowtimeStatus.OpenForSale) && row.ShowtimeStatus != nameof(ShowtimeStatus.Scheduled)))
             {
-                return new CancelTicketResult(false, row.OrderStatus, 0m, 0, "Member", "Suất chiếu đã hoàn tất hoặc bị hủy, không thể thực hiện hủy vé.");
+                return CancelFail("Suất chiếu đã hoàn tất hoặc bị hủy, không thể thực hiện hủy vé.", row.OrderStatus);
             }
 
             decimal prevActiveSub = conn.ExecuteScalar<decimal>(
@@ -840,15 +843,11 @@ public static class BookingData
 
             if (updatedTickets != 1)
             {
-                return new CancelTicketResult(false, row.OrderStatus, 0m, 0, "Member", "Trạng thái vé vừa thay đổi, vui lòng tải lại.");
+                return CancelFail("Trạng thái vé vừa thay đổi, vui lòng tải lại.", row.OrderStatus);
             }
 
-            int remainingActiveCount = conn.ExecuteScalar<int>(
-                "SELECT COUNT(*) FROM Tickets WHERE OrderId = @oid AND Status != 'Cancelled';",
-                new { oid = row.OrderId },
-                tx);
-            decimal remainingActiveSub = conn.ExecuteScalar<decimal>(
-                "SELECT COALESCE(SUM(UnitPrice), 0) FROM Tickets WHERE OrderId = @oid AND Status != 'Cancelled';",
+            (int remainingActiveCount, decimal remainingActiveSub) = conn.QuerySingle<(int, decimal)>(
+                "SELECT COUNT(*), COALESCE(SUM(UnitPrice), 0) FROM Tickets WHERE OrderId = @oid AND Status != 'Cancelled';",
                 new { oid = row.OrderId },
                 tx);
 
@@ -859,7 +858,7 @@ public static class BookingData
 
             if (cust is null)
             {
-                return new CancelTicketResult(false, row.OrderStatus, 0m, 0, "Member", "Không tìm thấy hồ sơ hội viên.");
+                return CancelFail("Không tìm thấy hồ sơ hội viên.", row.OrderStatus);
             }
 
             string newOrderStatus;
@@ -868,28 +867,52 @@ public static class BookingData
 
             if (remainingActiveCount == 0)
             {
-                newOrderStatus = "Cancelled";
+                newOrderStatus = nameof(OrderStatus.Cancelled);
                 refundedAmount = row.OrderTotalAmount;
-                conn.Execute("UPDATE Orders SET Status = 'Cancelled' WHERE OrderId = @oid;", new { oid = row.OrderId }, tx);
+                conn.Execute(
+                    """
+                    UPDATE Orders
+                    SET Status = 'Cancelled',
+                        TotalAmount = 0,
+                        PointsUsed = 0,
+                        DiscountAmount = 0
+                    WHERE OrderId = @oid;
+                    """,
+                    new { oid = row.OrderId },
+                    tx);
 
                 int earnedToRevert = CalculateEarnedPoints(row.OrderTotalAmount);
                 nextPoints = Math.Max(0, cust.LoyaltyPoints - earnedToRevert + row.OrderPointsUsed);
             }
             else
             {
-                newOrderStatus = "PartiallyRefunded";
-                decimal newOrderTotal = prevActiveSub > 0m
-                    ? Math.Max(0m, Math.Round(row.OrderTotalAmount * remainingActiveSub / prevActiveSub, 0, MidpointRounding.AwayFromZero))
-                    : 0m;
+                newOrderStatus = nameof(OrderStatus.PartiallyRefunded);
+                decimal cancelledSub = Math.Max(0m, prevActiveSub - remainingActiveSub);
+                int pointsToRefund = prevActiveSub > 0m && row.OrderPointsUsed > 0
+                    ? Math.Clamp(
+                        (int)Math.Round(row.OrderPointsUsed * cancelledSub / prevActiveSub, 0, MidpointRounding.AwayFromZero),
+                        0,
+                        row.OrderPointsUsed)
+                    : 0;
+                int remainingPointsUsed = row.OrderPointsUsed - pointsToRefund;
+                decimal remainingDiscount = remainingPointsUsed * PointRedeemValueVnd;
+                decimal newOrderTotal = Math.Clamp(remainingActiveSub - remainingDiscount, 0m, row.OrderTotalAmount);
                 refundedAmount = Math.Max(0m, row.OrderTotalAmount - newOrderTotal);
 
                 conn.Execute(
-                    "UPDATE Orders SET Status = 'PartiallyRefunded', TotalAmount = @newTotal WHERE OrderId = @oid;",
-                    new { newTotal = newOrderTotal, oid = row.OrderId },
+                    """
+                    UPDATE Orders
+                    SET Status = 'PartiallyRefunded',
+                        PointsUsed = @ptsUsed,
+                        DiscountAmount = @disc,
+                        TotalAmount = @newTotal
+                    WHERE OrderId = @oid;
+                    """,
+                    new { ptsUsed = remainingPointsUsed, disc = remainingDiscount, newTotal = newOrderTotal, oid = row.OrderId },
                     tx);
 
                 int earnedDelta = Math.Max(0, CalculateEarnedPoints(row.OrderTotalAmount) - CalculateEarnedPoints(newOrderTotal));
-                nextPoints = Math.Max(0, cust.LoyaltyPoints - earnedDelta);
+                nextPoints = Math.Max(0, cust.LoyaltyPoints - earnedDelta + pointsToRefund);
             }
 
             decimal nextSpent = Math.Max(0m, cust.TotalSpent - refundedAmount);
@@ -905,7 +928,7 @@ public static class BookingData
         }
         catch (SqliteException ex)
         {
-            return new CancelTicketResult(false, string.Empty, 0m, 0, "Member", $"Không thể hủy vé: {ex.Message}");
+            return CancelFail($"Không thể hủy vé: {ex.Message}");
         }
     }
 }

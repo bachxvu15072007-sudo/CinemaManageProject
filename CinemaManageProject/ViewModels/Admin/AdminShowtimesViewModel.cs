@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CinemaManageProject.Data;
 using CinemaManageProject.Helpers;
+using CinemaManageProject.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Admin;
@@ -69,19 +70,12 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
     {
         StatusOptions =
         [
-            new("OpenForSale", "Đang mở bán"),
-            new("Scheduled", "Đã lên lịch"),
-            new("Completed", "Đã chiếu"),
-            new("Cancelled", "Đã hủy")
+            new(nameof(ShowtimeStatus.OpenForSale), "Đang mở bán"),
+            new(nameof(ShowtimeStatus.Scheduled), "Đã lên lịch"),
+            new(nameof(ShowtimeStatus.Completed), "Đã chiếu"),
+            new(nameof(ShowtimeStatus.Cancelled), "Đã hủy")
         ];
-        StatusFilterOptions =
-        [
-            new("All", "Tất cả"),
-            new("OpenForSale", "Đang mở bán"),
-            new("Scheduled", "Đã lên lịch"),
-            new("Completed", "Đã chiếu"),
-            new("Cancelled", "Đã hủy")
-        ];
+        StatusFilterOptions = [new("All", "Tất cả"), .. StatusOptions];
 
         _selectedStatusOption = StatusOptions[0];
         _selectedStatusFilterOption = StatusFilterOptions[0];
@@ -247,7 +241,15 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
         }
 
         int deletedId = _editingShowtimeId.Value;
-        ShowtimeData.DeleteShowtime(deletedId);
+        try
+        {
+            ShowtimeData.DeleteShowtime(deletedId);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Không thể xóa suất chiếu (có thể vừa phát sinh vé): {ex.Message}";
+            return;
+        }
 
         SelectedShowtime = null;
         ResetFormFields();
@@ -352,9 +354,9 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
             ? $"{Showtimes.Count} suất chiếu"
             : $"{Showtimes.Count} / {_allShowtimes.Count} suất chiếu";
 
-        int openCount = _allShowtimes.Count(s => s.Status is "OpenForSale" or "Scheduled");
-        int completedCount = _allShowtimes.Count(s => s.Status == "Completed");
-        int upcomingTickets = _allShowtimes.Where(s => s.Status is "OpenForSale" or "Scheduled").Sum(s => s.ActiveTicketsCount);
+        int openCount = _allShowtimes.Count(s => s.Status is nameof(ShowtimeStatus.OpenForSale) or nameof(ShowtimeStatus.Scheduled));
+        int completedCount = _allShowtimes.Count(s => s.Status == nameof(ShowtimeStatus.Completed));
+        int upcomingTickets = _allShowtimes.Where(s => s.Status is nameof(ShowtimeStatus.OpenForSale) or nameof(ShowtimeStatus.Scheduled)).Sum(s => s.ActiveTicketsCount);
         SummaryStatsText = $"{openCount} sắp/mở bán • {completedCount} đã chiếu • {upcomingTickets} vé đặt trước";
     }
 
@@ -420,18 +422,6 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
         if (SelectedMovieOption is null) { ErrorMessage = "Vui lòng chọn phim chiếu."; return false; }
         if (SelectedRoomOption is null) { ErrorMessage = "Vui lòng chọn phòng chiếu."; return false; }
 
-        if (!IsEditMode && SelectedMovieOption.Status == "Ended")
-        {
-            ErrorMessage = $"Phim \"{SelectedMovieOption.Title}\" đã ngừng chiếu, không thể tạo suất mới.";
-            return false;
-        }
-
-        if (!IsEditMode && !SelectedRoomOption.IsActive)
-        {
-            ErrorMessage = $"Phòng \"{SelectedRoomOption.Name}\" đang tạm đóng, không thể tạo suất mới.";
-            return false;
-        }
-
         if (!DateOnly.TryParseExact((ShowDateText ?? string.Empty).Trim(), DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly showDate))
         {
             ErrorMessage = "Ngày chiếu không hợp lệ (hãy nhập dạng dd/MM/yyyy hoặc yyyy-MM-dd).";
@@ -461,7 +451,7 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
             endDt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
             CurrentBasePrice(),
             format,
-            SelectedStatusOption?.Value ?? "OpenForSale",
+            SelectedStatusOption?.Value ?? nameof(ShowtimeStatus.OpenForSale),
             App.CurrentUser?.UserId ?? 1);
         return true;
     }
@@ -515,7 +505,7 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
             : ShowtimeData.StandardBaseTicketPrice;
 
     private ShowtimeMovieOption? FirstSchedulableMovie()
-        => MovieOptions.FirstOrDefault(m => m.Status != "Ended") ?? MovieOptions.FirstOrDefault();
+        => MovieOptions.FirstOrDefault(m => m.Status != nameof(MovieStatus.Ended)) ?? MovieOptions.FirstOrDefault();
 
     private ShowtimeRoomOption? FirstActiveRoom()
         => RoomOptions.FirstOrDefault(r => r.IsActive) ?? RoomOptions.FirstOrDefault();

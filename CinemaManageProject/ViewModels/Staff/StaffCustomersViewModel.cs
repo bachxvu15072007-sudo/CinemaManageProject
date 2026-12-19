@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using CinemaManageProject.Data;
+using CinemaManageProject.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Staff;
@@ -47,10 +48,10 @@ public sealed partial class StaffCustomersViewModel : ViewModelBase
     public ObservableCollection<CustomerOrderHistoryRow> OrderHistory { get; } = [];
 
     public string? AllTierTag => TierFilter == "All" ? "Active" : null;
-    public string? MemberTierTag => TierFilter == "Member" ? "Active" : null;
-    public string? SilverTierTag => TierFilter == "Silver" ? "Active" : null;
-    public string? GoldTierTag => TierFilter == "Gold" ? "Active" : null;
-    public string? PlatinumTierTag => TierFilter == "Platinum" ? "Active" : null;
+    public string? MemberTierTag => TierFilter == nameof(CustomerTier.Member) ? "Active" : null;
+    public string? SilverTierTag => TierFilter == nameof(CustomerTier.Silver) ? "Active" : null;
+    public string? GoldTierTag => TierFilter == nameof(CustomerTier.Gold) ? "Active" : null;
+    public string? PlatinumTierTag => TierFilter == nameof(CustomerTier.Platinum) ? "Active" : null;
 
     public bool IsEditingExisting => !_isCreatingNew && SelectedCustomer is not null;
     public string FormHeader => _isCreatingNew
@@ -142,7 +143,7 @@ public sealed partial class StaffCustomersViewModel : ViewModelBase
         _allCustomers.AddRange(CustomerData.LoadAllCustomers());
 
         TotalCustomersText = $"{_allCustomers.Count} hội viên";
-        SilverPlusText = $"{_allCustomers.Count(c => c.Tier is "Silver" or "Gold" or "Platinum")} hội viên";
+        SilverPlusText = $"{_allCustomers.Count(c => c.Tier is nameof(CustomerTier.Silver) or nameof(CustomerTier.Gold) or nameof(CustomerTier.Platinum))} hội viên";
         AppLinkedText = $"{_allCustomers.Count(c => c.HasAppAccount)} tài khoản";
         CounterOnlyText = $"{_allCustomers.Count(c => !c.HasAppAccount)} hồ sơ";
 
