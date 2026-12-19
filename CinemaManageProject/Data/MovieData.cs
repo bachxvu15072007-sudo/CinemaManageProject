@@ -138,7 +138,7 @@ public static class MovieData
     public static int SaveMovie(int? movieId, MovieSaveInput input)
     {
         using SqliteConnection conn = DatabaseHelper.OpenConnection();
-        using SqliteTransaction tx = conn.BeginTransaction();
+        using SqliteTransaction tx = conn.BeginTransaction(deferred: false);
 
         string? cleanPoster = string.IsNullOrWhiteSpace(input.PosterPath) ? null : input.PosterPath;
         int savedId;

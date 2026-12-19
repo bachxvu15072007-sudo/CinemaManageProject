@@ -1,5 +1,6 @@
 using System.Globalization;
 using CinemaManageProject.Helpers;
+using CinemaManageProject.Models;
 using Dapper;
 using Microsoft.Data.Sqlite;
 
@@ -24,13 +25,13 @@ public sealed record AdminUserRow
     public int StaffActivityCount { get; init; }
     public int CustomerOrdersCount { get; init; }
 
-    public bool IsAdminRole => Role == "Admin";
-    public bool IsCustomerRole => Role == "Customer";
+    public bool IsAdminRole => Role == nameof(UserRole.Admin);
+    public bool IsCustomerRole => Role == nameof(UserRole.Customer);
 
     public string RoleDisplay => Role switch
     {
-        "Admin" => "Quản trị viên",
-        "Staff" => "Nhân viên",
+        nameof(UserRole.Admin) => "Quản trị viên",
+        nameof(UserRole.Staff) => "Nhân viên",
         _ => "Khách hàng"
     };
 
@@ -46,7 +47,7 @@ public sealed record AdminUserRow
         ? string.Empty
         : FormatHelper.FormatSqlDateTime(DateOfBirthSql, "dd/MM/yyyy");
 
-    public string TierDisplay => string.IsNullOrWhiteSpace(Tier) ? "Member" : Tier;
+    public string TierDisplay => string.IsNullOrWhiteSpace(Tier) ? nameof(CustomerTier.Member) : Tier;
 
     public string LoyaltyPointsText => FormatHelper.FormatPoints(LoyaltyPoints);
 
@@ -54,12 +55,12 @@ public sealed record AdminUserRow
 
     public string ActivitySummaryText => Role switch
     {
-        "Admin" => $"Quản trị gốc • {StaffActivityCount} suất/lịch",
-        "Staff" => StaffActivityCount > 0 ? $"{StaffActivityCount} đơn / soát vé" : "Chưa có giao dịch",
+        nameof(UserRole.Admin) => $"Quản trị gốc • {StaffActivityCount} suất/lịch",
+        nameof(UserRole.Staff) => StaffActivityCount > 0 ? $"{StaffActivityCount} đơn / soát vé" : "Chưa có giao dịch",
         _ => $"{TierDisplay} • {CustomerOrdersCount} đơn"
     };
 
-    public bool HasBlockingHistory => Role == "Customer"
+    public bool HasBlockingHistory => Role == nameof(UserRole.Customer)
         ? CustomerOrdersCount > 0 || StaffActivityCount > 0
         : StaffActivityCount > 0;
 
@@ -131,6 +132,21 @@ public static class UserData
         return conn.Query<AdminUserRow>(sql).AsList();
     }
 
+    internal static string? ValidateUsername(string username)
+        => username.Length < 3 || username.Length > 50 || username.Any(char.IsWhiteSpace)
+            ? "Tên đăng nhập phải từ 3 đến 50 ký tự và không chứa khoảng trắng."
+            : null;
+
+    internal static string? ValidateFullName(string fullName)
+        => string.IsNullOrWhiteSpace(fullName) || fullName.Length > 100
+            ? "Vui lòng nhập Họ và tên hợp lệ (tối đa 100 ký tự)."
+            : null;
+
+    internal static string? ValidatePhone(string phone)
+        => phone.Length < 8 || phone.Length > 20 || phone.Any(char.IsWhiteSpace)
+            ? "Số điện thoại phải từ 8 đến 20 ký tự và không chứa khoảng trắng."
+            : null;
+
     public static UserSaveResult SaveUser(UserSaveInput input, int currentAdminUserId)
     {
         string cleanUsername = (input.Username ?? string.Empty).Trim();
@@ -141,7 +157,7 @@ public static class UserData
         string? cleanDob = string.IsNullOrWhiteSpace(input.DateOfBirthSql) ? null : input.DateOfBirthSql.Trim();
         string? cleanPassword = string.IsNullOrEmpty(input.NewPassword) ? null : input.NewPassword;
 
-        if (cleanRole != "Staff" && cleanRole != "Customer")
+        if (cleanRole != nameof(UserRole.Staff) && cleanRole != nameof(UserRole.Customer))
         {
             return new UserSaveResult(
                 false,
@@ -149,19 +165,24 @@ public static class UserData
                 "Chỉ được phép tạo hoặc quản lý tài khoản Nhân viên (Staff) và Khách hàng (Customer); không thể thêm hoặc gán vai trò Quản trị viên.");
         }
 
-        if (cleanUsername.Length < 3 || cleanUsername.Length > 50 || cleanUsername.Any(char.IsWhiteSpace))
+        if (ValidateUsername(cleanUsername) is string userErr)
         {
-            return new UserSaveResult(false, 0, "Tên đăng nhập phải từ 3 đến 50 ký tự và không chứa khoảng trắng.");
+            return new UserSaveResult(false, 0, userErr);
         }
 
-        if (string.IsNullOrWhiteSpace(cleanFullName) || cleanFullName.Length > 100)
+        if (ValidateFullName(cleanFullName) is string nameErr)
         {
-            return new UserSaveResult(false, 0, "Vui lòng nhập Họ và tên hợp lệ (tối đa 100 ký tự).");
+            return new UserSaveResult(false, 0, nameErr);
         }
 
-        if (cleanRole == "Customer" && string.IsNullOrWhiteSpace(cleanPhone))
+        if (cleanRole == nameof(UserRole.Customer) && string.IsNullOrWhiteSpace(cleanPhone))
         {
             return new UserSaveResult(false, 0, "Tài khoản Khách hàng bắt buộc phải có Số điện thoại để đồng bộ hồ sơ hội viên.");
+        }
+
+        if (cleanPhone is not null && ValidatePhone(cleanPhone) is string phoneErr)
+        {
+            return new UserSaveResult(false, 0, phoneErr);
         }
 
         if (!input.UserId.HasValue)
@@ -176,7 +197,7 @@ public static class UserData
             return new UserSaveResult(false, 0, "Mật khẩu mới phải từ 6 ký tự trở lên và không chỉ gồm khoảng trắng (hoặc để trống để giữ mật khẩu hiện tại).");
         }
 
-        if (cleanRole == "Customer" && cleanDob is not null)
+        if (cleanRole == nameof(UserRole.Customer) && cleanDob is not null)
         {
             if (!DateTime.TryParseExact(cleanDob, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDob) ||
                 parsedDob.Date > DateTime.Today)
@@ -188,7 +209,7 @@ public static class UserData
         try
         {
             using SqliteConnection conn = DatabaseHelper.OpenConnection();
-            using SqliteTransaction tx = conn.BeginTransaction();
+            using SqliteTransaction tx = conn.BeginTransaction(deferred: false);
 
             if (input.UserId.HasValue)
             {
@@ -198,7 +219,7 @@ public static class UserData
                     return new UserSaveResult(false, 0, "Không tìm thấy tài khoản cần cập nhật.");
                 }
 
-                if (existingRole == "Admin")
+                if (existingRole == nameof(UserRole.Admin))
                 {
                     return new UserSaveResult(false, 0, "Tài khoản Quản trị viên gốc được bảo vệ, không thể chỉnh sửa hoặc đổi quyền.");
                 }
@@ -219,7 +240,7 @@ public static class UserData
                 return new UserSaveResult(false, 0, "Tên đăng nhập đã tồn tại trong hệ thống.");
             }
 
-            if (cleanRole == "Customer" && cleanPhone is not null && CustomerPhoneExists(conn, tx, cleanPhone, input.UserId))
+            if (cleanRole == nameof(UserRole.Customer) && cleanPhone is not null && CustomerPhoneExists(conn, tx, cleanPhone, input.UserId))
             {
                 return new UserSaveResult(false, 0, "Số điện thoại này đã được đăng ký cho hồ sơ khách hàng khác.");
             }
@@ -262,7 +283,7 @@ public static class UserData
                     tx);
             }
 
-            if (cleanRole == "Customer")
+            if (cleanRole == nameof(UserRole.Customer))
             {
                 SyncCustomerProfile(conn, tx, savedUserId, cleanFullName, cleanPhone!, cleanEmail, cleanDob);
             }
@@ -281,7 +302,7 @@ public static class UserData
         try
         {
             using SqliteConnection conn = DatabaseHelper.OpenConnection();
-            using SqliteTransaction tx = conn.BeginTransaction();
+            using SqliteTransaction tx = conn.BeginTransaction(deferred: false);
 
             string? role = ReadUserRole(conn, tx, userId);
             if (role is null)
@@ -289,7 +310,7 @@ public static class UserData
                 return new UserActionResult(false, "Không tìm thấy tài khoản.");
             }
 
-            if (role == "Admin")
+            if (role == nameof(UserRole.Admin))
             {
                 return new UserActionResult(false, "Tài khoản Quản trị viên gốc được bảo vệ, không thể khóa hoặc vô hiệu hóa.");
             }
@@ -318,7 +339,7 @@ public static class UserData
         try
         {
             using SqliteConnection conn = DatabaseHelper.OpenConnection();
-            using SqliteTransaction tx = conn.BeginTransaction();
+            using SqliteTransaction tx = conn.BeginTransaction(deferred: false);
 
             UserRoleCustomerRow? info = conn.QueryFirstOrDefault<UserRoleCustomerRow>(
                 """
@@ -336,7 +357,7 @@ public static class UserData
                 return new UserActionResult(false, "Không tìm thấy tài khoản cần xóa.");
             }
 
-            if (info.Role == "Admin")
+            if (info.Role == nameof(UserRole.Admin))
             {
                 return new UserActionResult(false, "Tài khoản Quản trị viên gốc được bảo vệ, không thể xóa.");
             }
@@ -389,7 +410,7 @@ public static class UserData
             """
             SELECT 1
             FROM Users
-            WHERE LOWER(Username) = LOWER(@u)
+            WHERE Username = @u COLLATE NOCASE
               AND (@id IS NULL OR UserId != @id)
             LIMIT 1;
             """,

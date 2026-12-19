@@ -1,4 +1,5 @@
 using CinemaManageProject.Helpers;
+using CinemaManageProject.Models;
 using Dapper;
 using Microsoft.Data.Sqlite;
 
@@ -40,14 +41,14 @@ public sealed record CheckInTicketRow
         : FormatHelper.FormatSqlDateTime(CheckedInAtSql, "dd/MM/yyyy HH:mm");
     public string CheckedInByDisplay => string.IsNullOrWhiteSpace(CheckedInByName) ? "—" : CheckedInByName;
 
-    public bool IsPending => TicketStatus == "Booked";
-    public bool IsCheckedIn => TicketStatus == "CheckedIn";
-    public bool IsCancelled => TicketStatus == "Cancelled";
+    public bool IsPending => TicketStatus == nameof(Models.TicketStatus.Booked);
+    public bool IsCheckedIn => TicketStatus == nameof(Models.TicketStatus.CheckedIn);
+    public bool IsCancelled => TicketStatus == nameof(Models.TicketStatus.Cancelled);
 
     public bool CanCheckIn =>
-        TicketStatus == "Booked"
-        && OrderStatus != "Cancelled"
-        && ShowtimeStatus != "Cancelled";
+        TicketStatus == nameof(Models.TicketStatus.Booked)
+        && OrderStatus != nameof(Models.OrderStatus.Cancelled)
+        && ShowtimeStatus is nameof(Models.ShowtimeStatus.OpenForSale) or nameof(Models.ShowtimeStatus.Scheduled);
 
     public string ValidationState => CanCheckIn
         ? "Valid"
@@ -59,8 +60,9 @@ public sealed record CheckInTicketRow
     {
         "Valid" => "Vé hợp lệ — sẵn sàng xác nhận Check-in cho khách vào phòng chiếu.",
         "AlreadyCheckedIn" => $"Vé đã được check-in lúc {CheckedInAtDisplay} (nhân viên: {CheckedInByDisplay}).",
-        _ when IsCancelled || OrderStatus == "Cancelled" => "Vé hoặc hóa đơn đã bị hủy, không được phép vào phòng chiếu.",
-        _ when ShowtimeStatus == "Cancelled" => "Suất chiếu của vé này đã bị hủy.",
+        _ when IsCancelled || OrderStatus == nameof(Models.OrderStatus.Cancelled) => "Vé hoặc hóa đơn đã bị hủy, không được phép vào phòng chiếu.",
+        _ when ShowtimeStatus == nameof(Models.ShowtimeStatus.Cancelled) => "Suất chiếu của vé này đã bị hủy.",
+        _ when ShowtimeStatus == nameof(Models.ShowtimeStatus.Completed) => "Suất chiếu của vé này đã kết thúc, không thể check-in.",
         _ => "Vé không đủ điều kiện check-in."
     };
 }
@@ -144,7 +146,7 @@ public static class CheckInData
         try
         {
             using SqliteConnection conn = DatabaseHelper.OpenConnection();
-            using SqliteTransaction tx = conn.BeginTransaction();
+            using SqliteTransaction tx = conn.BeginTransaction(deferred: false);
 
             string byIdSql = $"""
                 {BaseSelectSql}
@@ -165,14 +167,20 @@ public static class CheckInData
                     $"Vé {ticket.TicketCode} đã được check-in trước đó lúc {ticket.CheckedInAtDisplay} ({ticket.CheckedInByDisplay}).");
             }
 
-            if (ticket.IsCancelled || ticket.OrderStatus == "Cancelled")
+            if (ticket.IsCancelled || ticket.OrderStatus == nameof(OrderStatus.Cancelled))
             {
                 return new CheckInActionResult(false, ticket, $"Vé {ticket.TicketCode} thuộc trạng thái đã hủy, không thể check-in.");
             }
 
-            if (ticket.ShowtimeStatus == "Cancelled")
+            if (ticket.ShowtimeStatus == nameof(ShowtimeStatus.Cancelled))
             {
                 return new CheckInActionResult(false, ticket, $"Suất chiếu của vé {ticket.TicketCode} đã bị hủy.");
+            }
+
+            if (ticket.ShowtimeStatus != nameof(ShowtimeStatus.OpenForSale)
+                && ticket.ShowtimeStatus != nameof(ShowtimeStatus.Scheduled))
+            {
+                return new CheckInActionResult(false, ticket, $"Suất chiếu của vé {ticket.TicketCode} đã kết thúc, không thể check-in.");
             }
 
             int affected = conn.Execute(

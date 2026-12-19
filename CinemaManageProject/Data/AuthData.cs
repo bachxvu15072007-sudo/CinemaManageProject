@@ -16,15 +16,16 @@ public static class AuthData
     {
         try
         {
+            string cleanUser = (username ?? string.Empty).Trim();
             using SqliteConnection conn = DatabaseHelper.OpenConnection();
             const string sql = """
                 SELECT UserId, Username, Password, FullName, Email, Phone, Role, IsActive
                 FROM Users
-                WHERE Username = @username
+                WHERE Username = @username COLLATE NOCASE
                 LIMIT 1;
                 """;
 
-            User? user = conn.QueryFirstOrDefault<User>(sql, new { username });
+            User? user = conn.QueryFirstOrDefault<User>(sql, new { username = cleanUser });
             if (user is null || !PasswordHelper.VerifyPassword(password, user.Password, out bool needsUpgrade))
             {
                 return new AuthResult(false, null, "Tên đăng nhập hoặc mật khẩu không đúng.");
@@ -82,6 +83,21 @@ public static class AuthData
             return new AuthResult(false, null, "Vui lòng điền đầy đủ Họ tên, Số điện thoại, Tên đăng nhập và Mật khẩu.");
         }
 
+        if (UserData.ValidateFullName(cleanName) is string nameErr)
+        {
+            return new AuthResult(false, null, nameErr);
+        }
+
+        if (UserData.ValidatePhone(cleanPhone) is string phoneErr)
+        {
+            return new AuthResult(false, null, phoneErr);
+        }
+
+        if (UserData.ValidateUsername(cleanUser) is string userErr)
+        {
+            return new AuthResult(false, null, userErr);
+        }
+
         if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
         {
             return new AuthResult(false, null, "Mật khẩu phải từ 6 ký tự trở lên.");
@@ -90,10 +106,10 @@ public static class AuthData
         try
         {
             using SqliteConnection conn = DatabaseHelper.OpenConnection();
-            using SqliteTransaction tx = conn.BeginTransaction();
+            using SqliteTransaction tx = conn.BeginTransaction(deferred: false);
 
             bool usernameExists = conn.ExecuteScalar<int?>(
-                "SELECT 1 FROM Users WHERE LOWER(Username) = LOWER(@v) LIMIT 1;",
+                "SELECT 1 FROM Users WHERE Username = @v COLLATE NOCASE LIMIT 1;",
                 new { v = cleanUser },
                 tx).HasValue;
             if (usernameExists)

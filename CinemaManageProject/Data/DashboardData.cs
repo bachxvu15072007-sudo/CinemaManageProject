@@ -70,21 +70,23 @@ public sealed record StaffDashboardSnapshot(
     IReadOnlyList<StaffDashboardShowtimeDto> OpenShowtimes,
     IReadOnlyList<StaffDashboardOrderDto> MyRecentOrders);
 
-public sealed record CustomerDashboardMovieDto(
-    int MovieId,
-    string Title,
-    string? OriginalTitle,
-    string Director,
-    string Cast,
-    int DurationMinutes,
-    string Language,
-    string ReleaseDateSql,
-    string AgeRating,
-    string Description,
-    string? PosterPath,
-    string Status,
-    string Genres,
-    decimal? MinOpenPrice);
+public sealed record CustomerDashboardMovieDto
+{
+    public int MovieId { get; init; }
+    public string Title { get; init; } = string.Empty;
+    public string? OriginalTitle { get; init; }
+    public string Director { get; init; } = string.Empty;
+    public string Cast { get; init; } = string.Empty;
+    public int DurationMinutes { get; init; }
+    public string Language { get; init; } = string.Empty;
+    public string ReleaseDateSql { get; init; } = string.Empty;
+    public string AgeRating { get; init; } = string.Empty;
+    public string Description { get; init; } = string.Empty;
+    public string? PosterPath { get; init; }
+    public string Status { get; init; } = string.Empty;
+    public string Genres { get; init; } = string.Empty;
+    public decimal? MinOpenPrice { get; init; }
+}
 
 public sealed record CustomerDashboardTicketDto
 {
@@ -100,7 +102,8 @@ public sealed record CustomerDashboardTicketDto
 public sealed record CustomerDashboardSnapshot(
     Customer? Profile,
     IReadOnlyList<CustomerDashboardMovieDto> Movies,
-    IReadOnlyList<CustomerDashboardTicketDto> MyTickets);
+    IReadOnlyList<CustomerDashboardTicketDto> MyTickets,
+    int PendingTicketsCount);
 
 /// <summary>
 /// Truy vấn tổng hợp SQLite bằng Dapper cho các màn hình Dashboard (Admin, Staff, Customer).
@@ -126,24 +129,6 @@ public static class DashboardData
         public decimal MyRevenue { get; init; }
         public int OpenShowtimesCount { get; init; }
         public int PendingCheckInCount { get; init; }
-    }
-
-    private sealed class CustomerMovieSqlRow
-    {
-        public int MovieId { get; init; }
-        public string Title { get; init; } = string.Empty;
-        public string? OriginalTitle { get; init; }
-        public string? Director { get; init; }
-        public string? Cast { get; init; }
-        public int DurationMinutes { get; init; }
-        public string Language { get; init; } = string.Empty;
-        public string ReleaseDateSql { get; init; } = string.Empty;
-        public string AgeRating { get; init; } = string.Empty;
-        public string? Description { get; init; }
-        public string? PosterPath { get; init; }
-        public string Status { get; init; } = string.Empty;
-        public string Genres { get; init; } = string.Empty;
-        public decimal? MinOpenPrice { get; init; }
     }
 
     public static AdminDashboardSnapshot LoadAdminDashboard()
@@ -216,10 +201,22 @@ public static class DashboardData
 
         const string kpiSql = """
             SELECT
-                (SELECT COALESCE(SUM(TotalTickets), 0) FROM Orders WHERE StaffUserId = @sid AND Status != 'Cancelled') AS MyTickets,
+                (SELECT COUNT(*)
+                 FROM Tickets t
+                 INNER JOIN Orders o ON o.OrderId = t.OrderId
+                 WHERE o.StaffUserId = @sid AND o.Status != 'Cancelled' AND t.Status != 'Cancelled') AS MyTickets,
                 (SELECT COALESCE(SUM(TotalAmount), 0) FROM Orders WHERE StaffUserId = @sid AND Status != 'Cancelled') AS MyRevenue,
-                (SELECT COUNT(*) FROM Showtimes WHERE Status = 'OpenForSale') AS OpenShowtimesCount,
-                (SELECT COUNT(*) FROM Tickets WHERE Status = 'Booked') AS PendingCheckInCount;
+                (SELECT COUNT(*)
+                 FROM Showtimes s
+                 INNER JOIN Rooms r ON r.RoomId = s.RoomId
+                 WHERE s.Status = 'OpenForSale' AND r.IsActive = 1) AS OpenShowtimesCount,
+                (SELECT COUNT(*)
+                 FROM Tickets t
+                 INNER JOIN Orders o ON o.OrderId = t.OrderId
+                 INNER JOIN Showtimes s ON s.ShowtimeId = t.ShowtimeId
+                 WHERE t.Status = 'Booked'
+                   AND o.Status != 'Cancelled'
+                   AND s.Status IN ('OpenForSale', 'Scheduled')) AS PendingCheckInCount;
             """;
         StaffKpiRow kpi = conn.QuerySingle<StaffKpiRow>(kpiSql, new { sid = staffId });
 
@@ -237,6 +234,7 @@ public static class DashboardData
             INNER JOIN Movies m ON m.MovieId = s.MovieId
             INNER JOIN Rooms r ON r.RoomId = s.RoomId
             WHERE s.Status = 'OpenForSale'
+              AND r.IsActive = 1
             ORDER BY s.StartTime ASC
             LIMIT 12;
             """;
@@ -245,13 +243,14 @@ public static class DashboardData
         const string orderSql = """
             SELECT o.OrderCode,
                    COALESCE(c.FullName, 'Khách vãng lai') AS CustomerName,
-                   o.TotalTickets,
+                   (SELECT COUNT(*) FROM Tickets t WHERE t.OrderId = o.OrderId AND t.Status != 'Cancelled') AS TotalTickets,
                    o.PaymentMethod,
                    o.TotalAmount,
                    o.CreatedAt AS CreatedAtSql
             FROM Orders o
             LEFT JOIN Customers c ON c.CustomerId = o.CustomerId
             WHERE o.StaffUserId = @sid
+              AND o.Status != 'Cancelled'
             ORDER BY o.CreatedAt DESC
             LIMIT 8;
             """;
@@ -275,42 +274,49 @@ public static class DashboardData
             : fallbackProfile;
 
         const string movieSql = """
-            SELECT m.MovieId, m.Title, m.OriginalTitle, m.Director, m.Cast,
-                   m.DurationMinutes, m.Language, m.ReleaseDate AS ReleaseDateSql, m.AgeRating,
-                   m.Description, m.PosterPath, m.Status,
+            SELECT m.MovieId,
+                   m.Title,
+                   m.OriginalTitle,
+                   COALESCE(NULLIF(TRIM(m.Director), ''), 'Đang cập nhật') AS Director,
+                   COALESCE(NULLIF(TRIM(m.Cast), ''), 'Đang cập nhật') AS Cast,
+                   m.DurationMinutes,
+                   m.Language,
+                   m.ReleaseDate AS ReleaseDateSql,
+                   m.AgeRating,
+                   COALESCE(NULLIF(TRIM(m.Description), ''), 'Chưa có mô tả giới thiệu cho phim này.') AS Description,
+                   m.PosterPath,
+                   m.Status,
                    COALESCE((SELECT GROUP_CONCAT(g.Name, ', ')
                              FROM MovieGenres mg INNER JOIN Genres g ON g.GenreId = mg.GenreId
                              WHERE mg.MovieId = m.MovieId), 'Tổng hợp') AS Genres,
                    (SELECT MIN(s.BaseTicketPrice + r.BasePriceSurcharge)
                     FROM Showtimes s
                     INNER JOIN Rooms r ON r.RoomId = s.RoomId
-                    WHERE s.MovieId = m.MovieId AND s.Status = 'OpenForSale') AS MinOpenPrice
+                    WHERE s.MovieId = m.MovieId AND s.Status = 'OpenForSale' AND r.IsActive = 1) AS MinOpenPrice
             FROM Movies m
             WHERE m.Status IN ('NowShowing', 'ComingSoon')
             ORDER BY CASE m.Status WHEN 'NowShowing' THEN 0 ELSE 1 END, m.ReleaseDate DESC;
             """;
 
-        List<CustomerDashboardMovieDto> movies = conn.Query<CustomerMovieSqlRow>(movieSql)
-            .Select(m => new CustomerDashboardMovieDto(
-                m.MovieId,
-                m.Title,
-                m.OriginalTitle,
-                FallbackText(m.Director, "Đang cập nhật"),
-                FallbackText(m.Cast, "Đang cập nhật"),
-                m.DurationMinutes,
-                m.Language,
-                m.ReleaseDateSql,
-                m.AgeRating,
-                FallbackText(m.Description, "Chưa có mô tả giới thiệu cho phim này."),
-                m.PosterPath,
-                m.Status,
-                m.Genres,
-                m.MinOpenPrice))
-            .ToList();
+        List<CustomerDashboardMovieDto> movies = conn.Query<CustomerDashboardMovieDto>(movieSql).AsList();
 
         List<CustomerDashboardTicketDto> tickets = [];
+        int pendingTicketsCount = 0;
         if (profile is not null)
         {
+            pendingTicketsCount = conn.ExecuteScalar<int>(
+                """
+                SELECT COUNT(*)
+                FROM Tickets t
+                INNER JOIN Orders o ON o.OrderId = t.OrderId
+                INNER JOIN Showtimes s ON s.ShowtimeId = t.ShowtimeId
+                WHERE o.CustomerId = @cid
+                  AND t.Status = 'Booked'
+                  AND o.Status != 'Cancelled'
+                  AND s.Status IN ('OpenForSale', 'Scheduled');
+                """,
+                new { cid = profile.CustomerId });
+
             const string ticketSql = """
                 SELECT t.TicketCode,
                        m.Title AS MovieTitle,
@@ -332,12 +338,6 @@ public static class DashboardData
             tickets = conn.Query<CustomerDashboardTicketDto>(ticketSql, new { cid = profile.CustomerId }).AsList();
         }
 
-        return new CustomerDashboardSnapshot(profile, movies, tickets);
-    }
-
-    private static string FallbackText(string? value, string fallback)
-    {
-        string trimmed = (value ?? string.Empty).Trim();
-        return string.IsNullOrWhiteSpace(trimmed) ? fallback : trimmed;
+        return new CustomerDashboardSnapshot(profile, movies, tickets, pendingTicketsCount);
     }
 }
