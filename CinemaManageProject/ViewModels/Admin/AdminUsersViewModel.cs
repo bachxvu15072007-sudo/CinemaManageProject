@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using CinemaManageProject.Data;
+using CinemaManageProject.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Admin;
@@ -73,9 +74,9 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
         RoleFilterOptions =
         [
             new("All", "Tất cả vai trò"),
-            new("Staff", "Nhân viên"),
-            new("Customer", "Khách hàng"),
-            new("Admin", "Quản trị viên")
+            new(nameof(UserRole.Staff), "Nhân viên"),
+            new(nameof(UserRole.Customer), "Khách hàng"),
+            new(nameof(UserRole.Admin), "Quản trị viên")
         ];
 
         StatusFilterOptions =
@@ -88,8 +89,8 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
         // Chỉ cho phép Admin tạo hoặc quản lý Staff & Customer (không bao giờ có Admin).
         RoleFormOptions =
         [
-            new("Staff", "Nhân viên"),
-            new("Customer", "Khách hàng")
+            new(nameof(UserRole.Staff), "Nhân viên"),
+            new(nameof(UserRole.Customer), "Khách hàng")
         ];
 
         _selectedRoleFilterOption = RoleFilterOptions[0];
@@ -118,7 +119,7 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
     public bool CanClickDelete => IsEditMode && !IsProtectedAdmin && !IsSelfSelected;
     public bool CanEditActiveStatus => !IsProtectedAdmin && !IsSelfSelected;
 
-    public bool IsCustomerFormMode => !IsProtectedAdmin && SelectedFormRoleOption?.Value == "Customer";
+    public bool IsCustomerFormMode => !IsProtectedAdmin && SelectedFormRoleOption?.Value == nameof(UserRole.Customer);
     public bool ShowMemberReadOnlyCard => IsEditMode && !IsProtectedAdmin && SelectedUser?.IsCustomerRole == true;
 
     public string FormHeaderText => IsProtectedAdmin
@@ -152,7 +153,7 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
     public string ProtectedAdminNotice =>
         "Tài khoản Quản trị viên gốc được bảo vệ: hệ thống không cho phép tạo thêm Admin mới, đổi vai trò lên Admin, khóa hoặc xóa tài khoản này.";
 
-    public string MemberTierText => SelectedUser?.TierDisplay ?? "Member";
+    public string MemberTierText => SelectedUser?.TierDisplay ?? nameof(CustomerTier.Member);
     public string MemberPointsText => SelectedUser?.LoyaltyPointsText ?? "0 điểm";
     public string MemberTotalSpentText => SelectedUser?.TotalSpentText ?? "0đ";
 
@@ -275,11 +276,11 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
         }
 
         string roleValue = IsEditMode
-            ? (SelectedUser?.Role ?? SelectedFormRoleOption?.Value ?? "Staff")
-            : (SelectedFormRoleOption?.Value ?? "Staff");
+            ? (SelectedUser?.Role ?? SelectedFormRoleOption?.Value ?? nameof(UserRole.Staff))
+            : (SelectedFormRoleOption?.Value ?? nameof(UserRole.Staff));
 
         string? dobSql = null;
-        if (roleValue == "Customer" && !string.IsNullOrWhiteSpace(DateOfBirthText))
+        if (roleValue == nameof(UserRole.Customer) && !string.IsNullOrWhiteSpace(DateOfBirthText))
         {
             if (!DateTime.TryParseExact(
                     DateOfBirthText.Trim(),
@@ -374,7 +375,7 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
 
         if (SelectedUser.HasBlockingHistory)
         {
-            ErrorMessage = SelectedUser.Role == "Customer"
+            ErrorMessage = SelectedUser.Role == nameof(UserRole.Customer)
                 ? $"Khách hàng \"{SelectedUser.FullName}\" đã phát sinh {SelectedUser.CustomerOrdersCount} hóa đơn nên không thể xóa. Hãy dùng nút Khóa tài khoản."
                 : $"Nhân viên \"{SelectedUser.FullName}\" đã phát sinh {SelectedUser.StaffActivityCount} giao dịch/suất chiếu nên không thể xóa. Hãy dùng nút Khóa tài khoản.";
             return false;

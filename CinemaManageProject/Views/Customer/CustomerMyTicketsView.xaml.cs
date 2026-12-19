@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using CinemaManageProject.Models;
 using CinemaManageProject.ViewModels.Customer;
 
 namespace CinemaManageProject.Views.Customer;
@@ -14,9 +15,9 @@ public partial class CustomerMyTicketsView : UserControl
     private CustomerMyTicketsViewModel? ViewModel => DataContext as CustomerMyTicketsViewModel;
 
     private void OnFilterAllClick(object sender, RoutedEventArgs e) => ViewModel?.SetStatusFilter("All");
-    private void OnFilterBookedClick(object sender, RoutedEventArgs e) => ViewModel?.SetStatusFilter("Booked");
-    private void OnFilterCheckedInClick(object sender, RoutedEventArgs e) => ViewModel?.SetStatusFilter("CheckedIn");
-    private void OnFilterCancelledClick(object sender, RoutedEventArgs e) => ViewModel?.SetStatusFilter("Cancelled");
+    private void OnFilterBookedClick(object sender, RoutedEventArgs e) => ViewModel?.SetStatusFilter(nameof(TicketStatus.Booked));
+    private void OnFilterCheckedInClick(object sender, RoutedEventArgs e) => ViewModel?.SetStatusFilter(nameof(TicketStatus.CheckedIn));
+    private void OnFilterCancelledClick(object sender, RoutedEventArgs e) => ViewModel?.SetStatusFilter(nameof(TicketStatus.Cancelled));
 
     private void OnCancelTicketClick(object sender, RoutedEventArgs e)
     {

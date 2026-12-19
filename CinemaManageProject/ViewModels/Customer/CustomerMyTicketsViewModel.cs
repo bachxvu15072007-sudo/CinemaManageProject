@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CinemaManageProject.Data;
 using CinemaManageProject.Helpers;
+using CinemaManageProject.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Customer;
@@ -49,9 +50,9 @@ public sealed partial class CustomerMyTicketsViewModel : ViewModelBase
     public ObservableCollection<CustomerMyOrderRow> MyOrders { get; } = [];
 
     public string? AllFilterTag => StatusFilter == "All" ? "Active" : null;
-    public string? BookedFilterTag => StatusFilter == "Booked" ? "Active" : null;
-    public string? CheckedInFilterTag => StatusFilter == "CheckedIn" ? "Active" : null;
-    public string? CancelledFilterTag => StatusFilter == "Cancelled" ? "Active" : null;
+    public string? BookedFilterTag => StatusFilter == nameof(TicketStatus.Booked) ? "Active" : null;
+    public string? CheckedInFilterTag => StatusFilter == nameof(TicketStatus.CheckedIn) ? "Active" : null;
+    public string? CancelledFilterTag => StatusFilter == nameof(TicketStatus.Cancelled) ? "Active" : null;
 
     public bool HasSelectedTicket => SelectedTicket is not null;
     public bool CanCancelSelectedTicket => SelectedTicket?.CanCancel == true;

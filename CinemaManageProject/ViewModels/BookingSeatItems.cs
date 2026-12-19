@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CinemaManageProject.Data;
 using CinemaManageProject.Helpers;
+using CinemaManageProject.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels;
@@ -54,7 +56,7 @@ public sealed partial class BookingSeatCellItem : ViewModelBase
     public bool IsBooked { get; }
     public decimal UnitPrice { get; }
 
-    public bool IsCouple => SeatType == "Couple";
+    public bool IsCouple => SeatType == nameof(Models.SeatType.Couple);
 
     public string VisualState => !IsActive
         ? "Maintenance"
@@ -147,4 +149,29 @@ public static class BookingSeatSelectionHelper
 
         selectedSeats.Clear();
     }
+
+    public static int ParseValidPoints(string? raw, int maxRedeemablePoints)
+    {
+        if (maxRedeemablePoints <= 0)
+        {
+            return 0;
+        }
+
+        if (!int.TryParse((raw ?? string.Empty).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int pts) || pts < 0)
+        {
+            return 0;
+        }
+
+        return Math.Min(pts, maxRedeemablePoints);
+    }
+
+    public static string FormatSelectedSeats(IReadOnlyCollection<BookingSeatCellItem> selectedSeats)
+        => selectedSeats.Count == 0
+            ? "Chưa chọn ghế nào"
+            : string.Join(", ", selectedSeats.Select(s => $"{s.SeatCode} ({s.UnitPriceText})"));
+
+    public static string FormatDiscount(decimal discountAmount, int pointsUsed)
+        => discountAmount > 0m
+            ? $"-{FormatHelper.FormatVnd(discountAmount)} ({pointsUsed} điểm)"
+            : "0đ";
 }

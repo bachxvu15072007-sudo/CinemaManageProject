@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using CinemaManageProject.Helpers;
+using CinemaManageProject.Models;
 using CinemaManageProject.ViewModels.Customer;
 
 namespace CinemaManageProject.Views.Customer;
@@ -24,8 +25,8 @@ public partial class CustomerDashboardView : UserControl
 
         string filter = btn.Name switch
         {
-            nameof(FilterNowShowingButton) => "NowShowing",
-            nameof(FilterComingSoonButton) => "ComingSoon",
+            nameof(FilterNowShowingButton) => nameof(MovieStatus.NowShowing),
+            nameof(FilterComingSoonButton) => nameof(MovieStatus.ComingSoon),
             _ => "All"
         };
 

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows.Media;
 using CinemaManageProject.Data;
 using CinemaManageProject.Helpers;
+using CinemaManageProject.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Staff;
@@ -105,10 +106,10 @@ public sealed partial class StaffPosViewModel : ViewModelBase
     {
         PaymentOptions =
         [
-            new("Cash", "Tiền mặt"),
-            new("BankTransfer", "Chuyển khoản"),
-            new("Card", "Thẻ ngân hàng"),
-            new("EWallet", "Ví điện tử")
+            new(nameof(PaymentMethod.Cash), "Tiền mặt"),
+            new(nameof(PaymentMethod.BankTransfer), "Chuyển khoản"),
+            new(nameof(PaymentMethod.Card), "Thẻ ngân hàng"),
+            new(nameof(PaymentMethod.EWallet), "Ví điện tử")
         ];
         _selectedPaymentMethod = PaymentOptions[0];
         LoadData();
@@ -140,25 +141,16 @@ public sealed partial class StaffPosViewModel : ViewModelBase
         ? "Nhập SĐT hội viên để tích/đổi điểm thưởng."
         : $"{SelectedCustomer.TierDisplay} • Hiện có {SelectedCustomer.LoyaltyPointsText} (tối đa dùng {MaxRedeemablePoints} điểm)";
 
-    public bool IsCashPayment => SelectedPaymentMethod?.Value == "Cash";
+    public bool IsCashPayment => SelectedPaymentMethod?.Value == nameof(PaymentMethod.Cash);
 
     public decimal SubTotalAmount => SelectedSeats.Sum(s => s.UnitPrice);
     public int MaxRedeemablePoints => SelectedCustomer is null
         ? 0
         : BookingData.CalculateMaxRedeemablePoints(SelectedCustomer.LoyaltyPoints, SubTotalAmount);
 
-    public int ValidatedPointsToUse
-    {
-        get
-        {
-            if (SelectedCustomer is null) return 0;
-            if (!int.TryParse((PointsToUseText ?? string.Empty).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int pts) || pts < 0)
-            {
-                return 0;
-            }
-            return Math.Min(pts, MaxRedeemablePoints);
-        }
-    }
+    public int ValidatedPointsToUse => SelectedCustomer is null
+        ? 0
+        : BookingSeatSelectionHelper.ParseValidPoints(PointsToUseText, MaxRedeemablePoints);
 
     public decimal DiscountAmount => ValidatedPointsToUse * BookingData.PointRedeemValueVnd;
     public decimal TotalAmount => Math.Max(0m, SubTotalAmount - DiscountAmount);
@@ -173,14 +165,10 @@ public sealed partial class StaffPosViewModel : ViewModelBase
     public bool HasSelectedSeats => SelectedSeats.Count > 0;
     public bool CanCheckout => SelectedShowtime is not null && SelectedSeats.Count > 0;
 
-    public string SelectedSeatsText => SelectedSeats.Count == 0
-        ? "Chưa chọn ghế nào"
-        : string.Join(", ", SelectedSeats.Select(s => $"{s.SeatCode} ({s.UnitPriceText})"));
+    public string SelectedSeatsText => BookingSeatSelectionHelper.FormatSelectedSeats(SelectedSeats);
 
     public string SubTotalText => FormatHelper.FormatVnd(SubTotalAmount);
-    public string DiscountText => DiscountAmount > 0m
-        ? $"-{FormatHelper.FormatVnd(DiscountAmount)} ({ValidatedPointsToUse} điểm)"
-        : "0đ";
+    public string DiscountText => BookingSeatSelectionHelper.FormatDiscount(DiscountAmount, ValidatedPointsToUse);
     public string TotalAmountText => FormatHelper.FormatVnd(TotalAmount);
     public string ChangeAmountText => IsCashPayment && ParsedCashReceived < TotalAmount && TotalAmount > 0m
         ? $"Thiếu {FormatHelper.FormatVnd(TotalAmount - ParsedCashReceived)}"
@@ -423,7 +411,7 @@ public sealed partial class StaffPosViewModel : ViewModelBase
             SeatIds: SelectedSeats.Select(s => s.SeatId).ToList(),
             StaffUserId: staffId,
             CustomerId: SelectedCustomer?.CustomerId,
-            BookingChannel: "Counter",
+            BookingChannel: nameof(BookingChannel.Counter),
             PointsUsed: pointsToUse,
             PaymentMethod: paymentMethod.Value,
             CashReceived: cashReceived,
