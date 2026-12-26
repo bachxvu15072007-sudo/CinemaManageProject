@@ -383,9 +383,10 @@ Chứa **111 ca kiểm thử tích hợp & nghiệp vụ thực tế trên SQLit
 - **Quy trình Design Spec → Implementation Plan:** Lưu lại hồ sơ thiết kế và kế hoạch triển khai theo từng mốc ngày.
 
 ### Chi tiết từng thư mục con & file
-- **Sơ đồ luồng nghiệp vụ & trình diễn slide (`docs/`):**
+- **Sơ đồ luồng nghiệp vụ, kế hoạch nâng cấp & trình diễn slide (`docs/`):**
   - [SO_DO_LUONG.md](docs/SO_DO_LUONG.md): 7 sơ đồ luồng Mermaid cốt lõi (phân quyền, đăng nhập `PBKDF2`/`COLLATE NOCASE`, đặt vé chống trùng ghế 2 lớp, hủy vé hoàn điểm tỷ lệ, soát vé check-in, lập lịch `+15p` & bảo trì ghế, doanh thu & bảo vệ Admin) kèm bảng tài khoản và checklist demo 5 phút.
   - [SO_DO_LUONG.html](docs/SO_DO_LUONG.html): Phiên bản HTML trực quan không phụ thuộc mạng, mở trực tiếp bằng trình duyệt để xem hoặc xuất PDF/ảnh ghép slide.
+  - [KE_HOACH_NANG_CAP.md](docs/KE_HOACH_NANG_CAP.md): Kế hoạch nâng cấp tính năng theo 4 Phase (biểu đồ doanh thu, xuất Excel, in cuống vé/PDF có QR, hồ sơ cá nhân & đổi mật khẩu, đổi ghế tại quầy, lưới lịch chiếu tuần, voucher và tùy chọn OTP/chốt ca) kèm bảng lựa chọn thư viện.
 - **Thư mục con `docs/diagrams/` (2 sơ đồ kiến trúc):**
   - [use-case.md](docs/diagrams/use-case.md): Sơ đồ Use Case đầy đủ cho 3 tác nhân (`Admin`, `Staff`, `Customer`) + khách chưa đăng nhập và bảng ánh xạ màn hình.
   - [erd.md](docs/diagrams/erd.md): Sơ đồ ERD trọn bộ 10 bảng SQLite, 13 ràng buộc khóa ngoại (`CASCADE` / `RESTRICT` / `SET NULL`) và 2 chỉ mục duy nhất bổ sung (`UX_Users_Username_NoCase`, `UX_Tickets_ActiveSeat`).
