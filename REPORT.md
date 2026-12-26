@@ -63,7 +63,7 @@ Khu vực gốc chịu trách nhiệm khai báo cấu hình build, danh sách g�
 - **[CinemaManageProject/AssemblyInfo.cs](CinemaManageProject/AssemblyInfo.cs)** *(10 dòng)*: Khai báo `[assembly: ThemeInfo(ResourceDictionaryLocation.None, ResourceDictionaryLocation.SourceAssembly)]` chuẩn của WPF.
 - **[.gitignore](.gitignore)** *(59 dòng)*: Loại trừ thư mục build (`bin/`, `obj/`, `.vs/`), file tạm `*_wpftmp.csproj` và dữ liệu phát sinh không đưa lên Git.
 - **[AGENTS.md](AGENTS.md)**: Quy tắc kiến trúc bắt buộc cho lập trình viên và AI agent (công nghệ đã duyệt, quy tắc chủ động đề xuất thư viện trước khi làm tính năng mới, chuẩn MVVM gọn nhẹ, quy tắc Dark Theme Warm Charcoal & Marquee Amber, quy ước nghiệp vụ và kiểm chứng build/Git).
-- **[README.md](README.md)**: Tài liệu giới thiệu dự án, ảnh demo, tổng quan 6 thư mục chính, hướng dẫn build/chạy/kiểm thử (`111` test), cách xóa/khởi tạo lại DB mẫu và bảng tài khoản demo.
+- **[README.md](README.md)**: Trang giới thiệu hướng người đọc, ảnh hero & 2 ảnh nổi bật, bảng chức năng theo 3 vai trò, hướng dẫn build/chạy/kiểm thử (`111` test), tài khoản mẫu kèm 3 kịch bản chạy thử, bảng cấu trúc dự án, cách làm mới DB và xử lý lỗi thường gặp.
 - **[REPORT.md](REPORT.md)**: Tài liệu báo cáo tổng quan và chi tiết kiến trúc mã nguồn theo từng thư mục (chính tệp này).
 
 ---
@@ -377,14 +377,18 @@ Chứa **111 ca kiểm thử tích hợp & nghiệp vụ thực tế trên SQLit
 ## 11. Thư mục `docs/` — Sơ đồ Use Case, ERD, Ảnh Demo & Đặc tả Thiết kế
 
 ### Công nghệ & Quy ước dùng chung
-- **Markdown + Mermaid (`flowchart LR`, `erDiagram`):** Biểu diễn trực quan sơ đồ Use Case và ERD hiển thị trực tiếp trên GitHub.
+- **Markdown + Mermaid (`flowchart TD/LR`, `erDiagram`):** Biểu diễn trực quan sơ đồ luồng nghiệp vụ, Use Case và ERD hiển thị trực tiếp trên GitHub.
+- **HTML độc lập (`SO_DO_LUONG.html`):** Trang xem & in PDF sơ đồ luồng theo bảng màu **Warm Charcoal & Marquee Amber** (hỗ trợ chuyển nền Sáng/Tối và `@media print` sắc nét cho slide).
 - **PNG Screenshots:** Ảnh chụp kết xuất trực tiếp từ giao diện WPF thực tế chạy trên `cinema.db` mẫu.
 - **Quy trình Design Spec → Implementation Plan:** Lưu lại hồ sơ thiết kế và kế hoạch triển khai theo từng mốc ngày.
 
 ### Chi tiết từng thư mục con & file
+- **Sơ đồ luồng nghiệp vụ & trình diễn slide (`docs/`):**
+  - [SO_DO_LUONG.md](docs/SO_DO_LUONG.md): 7 sơ đồ luồng Mermaid cốt lõi (phân quyền, đăng nhập `PBKDF2`/`COLLATE NOCASE`, đặt vé chống trùng ghế 2 lớp, hủy vé hoàn điểm tỷ lệ, soát vé check-in, lập lịch `+15p` & bảo trì ghế, doanh thu & bảo vệ Admin) kèm bảng tài khoản và checklist demo 5 phút.
+  - [SO_DO_LUONG.html](docs/SO_DO_LUONG.html): Phiên bản HTML trực quan không phụ thuộc mạng, mở trực tiếp bằng trình duyệt để xem hoặc xuất PDF/ảnh ghép slide.
 - **Thư mục con `docs/diagrams/` (2 sơ đồ kiến trúc):**
   - [use-case.md](docs/diagrams/use-case.md): Sơ đồ Use Case đầy đủ cho 3 tác nhân (`Admin`, `Staff`, `Customer`) + khách chưa đăng nhập và bảng ánh xạ màn hình.
-  - [erd.md](docs/diagrams/erd.md): Sơ đồ ERD trọn bộ 10 bảng SQLite và bảng mô tả 13 ràng buộc khóa ngoại (`CASCADE` / `RESTRICT` / `SET NULL`).
+  - [erd.md](docs/diagrams/erd.md): Sơ đồ ERD trọn bộ 10 bảng SQLite, 13 ràng buộc khóa ngoại (`CASCADE` / `RESTRICT` / `SET NULL`) và 2 chỉ mục duy nhất bổ sung (`UX_Users_Username_NoCase`, `UX_Tickets_ActiveSeat`).
 - **Thư mục con `docs/screenshots/` (6 ảnh demo màn hình thực tế):**
   - [01-login.png](docs/screenshots/01-login.png), [02-admin-dashboard.png](docs/screenshots/02-admin-dashboard.png), [03-admin-rooms.png](docs/screenshots/03-admin-rooms.png), [04-staff-pos.png](docs/screenshots/04-staff-pos.png), [05-customer-dashboard.png](docs/screenshots/05-customer-dashboard.png), [06-customer-browse.png](docs/screenshots/06-customer-browse.png).
 - **Thư mục con `docs/superpowers/specs/` (6 tệp đặc tả thiết kế):**

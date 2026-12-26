@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sơ đồ Luồng Hệ thống — CINEVERSE CINEMA</title>
+  <style>
+    :root {
+      --bg: #12110F;
+      --header-bg: #161513;
+      --card: #1C1A18;
+      --surface: #262421;
+      --border: rgba(239, 233, 222, 0.14);
+      --border-strong: rgba(239, 233, 222, 0.24);
+      --text: #EFE9DE;
+      --muted: #AAA398;
+      --amber: #E5A93C;
+      --amber-bg: rgba(229, 169, 60, 0.14);
+      --amber-bd: rgba(229, 169, 60, 0.45);
+      --amber-tx: #F5C76B;
+      --green-bg: rgba(52, 211, 153, 0.12);
+      --green-bd: rgba(52, 211, 153, 0.42);
+      --green-tx: #6EE7B7;
+      --red-bg: rgba(248, 113, 113, 0.12);
+      --red-bd: rgba(248, 113, 113, 0.44);
+      --red-tx: #FCA5A5;
+      --blue-bg: rgba(96, 165, 250, 0.12);
+      --blue-bd: rgba(96, 165, 250, 0.42);
+      --blue-tx: #93C5FD;
+      --start-bg: #EFE9DE;
+      --start-tx: #12110F;
+    }
+
+    body.light {
+      --bg: #F6F3EE;
+      --header-bg: #1C1A18;
+      --card: #FFFFFF;
+      --surface: #FAF7F2;
+      --border: #E5DDD0;
+      --border-strong: #CFC4B2;
+      --text: #1F1B17;
+      --muted: #665E55;
+      --amber: #B47812;
+      --amber-bg: #FFF7E6;
+      --amber-bd: #E2B355;
+      --amber-tx: #7C4F08;
+      --green-bg: #E9F8F0;
+      --green-bd: #7CC89E;
+      --green-tx: #145C36;
+      --red-bg: #FDECEC;
+      --red-bd: #E49A9A;
+      --red-tx: #962222;
+      --blue-bg: #ECF4FE;
+      --blue-bd: #8EB6E8;
+      --blue-tx: #1B4B85;
+      --start-bg: #1C1A18;
+      --start-tx: #EFE9DE;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+
+    header {
+      background: var(--header-bg);
+      color: #EFE9DE;
+      padding: 18px 28px;
+      border-bottom: 1px solid rgba(239, 233, 222, 0.14);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    header h1 span { color: #E5A93C; }
+    header p {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: #AAA398;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid rgba(239, 233, 222, 0.22);
+      background: #262421;
+      color: #EFE9DE;
+    }
+    .btn:hover { border-color: #E5A93C; color: #F5C76B; }
+    .btn-primary {
+      background: #EFE9DE;
+      color: #12110F;
+      border-color: #EFE9DE;
+    }
+    .btn-primary:hover { background: #E5A93C; border-color: #E5A93C; color: #12110F; }
+
+    nav {
+      max-width: 1180px;
+      margin: 16px auto 0;
+      padding: 0 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    nav a {
+      text-decoration: none;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    nav a:hover {
+      border-color: var(--amber);
+      color: var(--amber-tx);
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 16px auto 48px;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    section.card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px 24px;
+      break-inside: avoid;
+    }
+    section.card h2 {
+      margin: 0 0 4px;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-bd);
+      color: var(--amber-tx);
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .subtitle {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .flow-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .flow-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .flow-row.center { align-items: center; }
+
+    .node {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 14px;
+      min-width: 165px;
+      max-width: 290px;
+      text-align: center;
+      font-size: 13px;
+    }
+    .node.wide { max-width: 440px; min-width: 250px; }
+    .node strong { display: block; font-size: 13.5px; margin-bottom: 2px; }
+    .node small { display: block; font-size: 11.5px; color: var(--muted); }
+
+    .node.start {
+      background: var(--start-bg);
+      color: var(--start-tx);
+      border-color: var(--start-bg);
+      border-radius: 999px;
+      padding: 9px 22px;
+      font-weight: 700;
+    }
+    .node.start small { color: inherit; opacity: 0.78; }
+
+    .node.decision {
+      background: var(--amber-bg);
+      border-color: var(--amber-bd);
+      color: var(--amber-tx);
+    }
+    .node.decision small { color: var(--text); opacity: 0.82; }
+
+    .node.db {
+      background: var(--green-bg);
+      border-color: var(--green-bd);
+      color: var(--green-tx);
+    }
+    .node.db small { color: var(--text); opacity: 0.82; }
+
+    .node.error {
+      background: var(--red-bg);
+      border-color: var(--red-bd);
+      color: var(--red-tx);
+    }
+    .node.error small { color: var(--text); opacity: 0.82; }
+
+    .node.role {
+      background: var(--blue-bg);
+      border-color: var(--blue-bd);
+      color: var(--blue-tx);
+    }
+    .node.role small { color: var(--text); opacity: 0.82; }
+
+    .arrow-down {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: var(--amber);
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 1.1;
+    }
+    .arrow-right {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--amber);
+      font-weight: 700;
+      font-size: 18px;
+      padding: 0 2px;
+    }
+    .arrow-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 9px;
+      margin-bottom: 2px;
+      white-space: nowrap;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 14px;
+      width: 100%;
+    }
+    .branch-box {
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 14px;
+      background: rgba(239, 233, 222, 0.02);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .branch-title {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--amber-bg);
+      color: var(--amber-tx);
+      border: 1px solid var(--amber-bd);
+    }
+    .branch-title.green { background: var(--green-bg); color: var(--green-tx); border-color: var(--green-bd); }
+    .branch-title.blue { background: var(--blue-bg); color: var(--blue-tx); border-color: var(--blue-bd); }
+    .branch-title.red { background: var(--red-bg); color: var(--red-tx); border-color: var(--red-bd); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface);
+      color: var(--amber-tx);
+      font-weight: 700;
+    }
+    code {
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 12px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .checklist {
+      margin: 12px 0 0;
+      padding-left: 20px;
+      font-size: 13px;
+    }
+    .checklist li { margin-bottom: 6px; }
+
+    @media print {
+      header, nav { display: none !important; }
+      body {
+        background: #FFFFFF !important;
+        color: #1F1B17 !important;
+        --bg: #FFFFFF;
+        --card: #FFFFFF;
+        --surface: #FAF7F2;
+        --border: #D9D0C3;
+        --border-strong: #BFB4A3;
+        --text: #1F1B17;
+        --muted: #5C554C;
+        --amber: #9E680D;
+        --amber-bg: #FFF7E6;
+        --amber-bd: #DFB054;
+        --amber-tx: #7C4F08;
+        --green-bg: #EAF8F0;
+        --green-bd: #7CC89E;
+        --green-tx: #145C36;
+        --red-bg: #FDECEC;
+        --red-bd: #E49A9A;
+        --red-tx: #962222;
+        --blue-bg: #ECF4FE;
+        --blue-bd: #8EB6E8;
+        --blue-tx: #1B4B85;
+        --start-bg: #1C1A18;
+        --start-tx: #EFE9DE;
+      }
+      main { margin: 0; padding: 0; gap: 14px; }
+      section.card { box-shadow: none; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1><span>CINEVERSE</span> CINEMA — Sơ đồ Luồng Hệ thống</h1>
+        <p>WPF .NET 10 · SQLite (10 bảng, 13 khóa ngoại, 2 unique index) · 15 màn hình · 111 ca kiểm thử xUnit</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn" type="button" onclick="document.body.classList.toggle('light')">Đổi nền Sáng / Tối</button>
+        <button class="btn btn-primary" type="button" onclick="window.print()">In / Lưu PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <nav>
+    <a href="#s1">1. Phân quyền 3 vai trò</a>
+    <a href="#s2">2. Đăng nhập &amp; Đăng ký</a>
+    <a href="#s3">3. Đặt vé chống trùng ghế</a>
+    <a href="#s4">4. Hủy vé hoàn điểm tỷ lệ</a>
+    <a href="#s5">5. Soát vé Check-in</a>
+    <a href="#s6">6. Phim, Ghế &amp; Lịch +15p</a>
+    <a href="#s7">7. Doanh thu &amp; Tài khoản</a>
+    <a href="#s8">8. Tài khoản &amp; Demo</a>
+  </nav>
+
+  <main>
+    <!-- 1 -->
+    <section class="card" id="s1">
+      <h2><span class="badge-num">1</span> Tổng quan Hệ thống &amp; Phân quyền 3 Vai trò</h2>
+      <p class="subtitle">Điều phối vòng đời cửa sổ qua <code>App.xaml.cs</code> (<code>OnExplicitShutdown</code>) và tự dựng menu Sidebar theo <code>App.CurrentUser.Role</code>.</p>
+      <div class="flow-col">
+        <div class="node start">Mở ứng dụng (App.OnStartup)</div>
+        <div class="arrow-down">↓</div>
+        <div class="node wide"><strong>LoginWindow</strong><small>Đăng nhập (PBKDF2 · COLLATE NOCASE) hoặc Đăng ký Hội viên</small></div>
+        <div class="arrow-down"><span class="arrow-label">App.CompleteLogin()</span>↓</div>
+        <div class="node wide"><strong>MainWindow · MainViewModel.BuildSidebar</strong><small>Lưu phiên tại App.CurrentUser · Đăng xuất quay về LoginWindow</small></div>
+        <div class="arrow-down">↓</div>
+        <div class="split">
+          <div class="branch-box">
+            <span class="branch-title">Admin · 6 màn hình</span>
+            <div class="node role"><strong>Quản trị toàn rạp</strong><small>Tổng quan · Phim &amp; Thể loại · Phòng &amp; Ghế · Lịch chiếu · Hóa đơn &amp; Doanh thu · Nhân sự</small></div>
+          </div>
+          <div class="branch-box">
+            <span class="branch-title blue">Staff · 4 màn hình</span>
+            <div class="node role"><strong>Vận hành quầy</strong><small>Tổng quan quầy · Bán vé POS · Soát vé Check-in · Tra cứu &amp; Đăng ký khách hàng</small></div>
+          </div>
+          <div class="branch-box">
+            <span class="branch-title green">Customer · 3 màn hình</span>
+            <div class="node role"><strong>Tự phục vụ Hội viên</strong><small>Trang chủ hội viên · Phim &amp; Lịch chiếu (tự đặt vé) · Vé của tôi &amp; Hủy vé</small></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="card" id="s2">
+      <h2><span class="badge-num">2</span> Đăng nhập &amp; Đăng ký Hội viên</h2>
+      <p class="subtitle">Mật khẩu băm một chiều <code>PBKDF2-HMAC-SHA256</code> (100.000 vòng, salt 16 byte), so khớp <code>FixedTimeEquals</code> và xóa hash khỏi RAM ngay sau khi xác thực.</p>
+      <div class="split">
+        <div class="branch-box">
+          <span class="branch-title blue">Luồng Đăng nhập (AuthData.Authenticate)</span>
+          <div class="node"><strong>Tìm tài khoản theo Username</strong><small>WHERE Username = @u COLLATE NOCASE (UX_Users_Username_NoCase)</small></div>
+          <div class="arrow-down">↓</div>
+          <div class="node decision"><strong>IsActive = 1 &amp; đúng PBKDF2?</strong><small>Chặn ngay nếu sai mật khẩu hoặc tài khoản bị khóa</small></div>
+          <div class="arrow-down"><span class="arrow-label">Hợp lệ</span>↓</div>
+          <div class="node db"><strong>Tự nâng cấp hash cũ &amp; ghi LastLoginAt</strong><small>Xóa User.Password khỏi RAM · nạp CustomerProfile</small></div>
+        </div>
+        <div class="branch-box">
+          <span class="branch-title green">Luồng Đăng ký (AuthData.RegisterCustomer)</span>
+          <div class="node"><strong>Kiểm tra đầu vào dùng chung</strong><small>UserData.ValidateUsername / ValidateFullName / ValidatePhone</small></div>
+          <div class="arrow-down">↓</div>
+          <div class="node decision"><strong>Trùng Username / Phone?</strong><small>Kiểm tra không phân biệt hoa/thường trong transaction</small></div>
+          <div class="arrow-down"><span class="arrow-label">Chưa trùng</span>↓</div>
+          <div class="node db"><strong>BEGIN IMMEDIATE: Tạo Users + Customers</strong><small>Tự gán Role = Customer, băm PBKDF2 và đăng nhập ngay</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="card" id="s3">
+      <h2><span class="badge-num">3</span> Đặt vé &amp; Chống đặt trùng ghế 2 lớp (POS &amp; Online)</h2>
+      <p class="subtitle">Dùng chung <code>BookingSeatSelectionHelper</code> ở tầng UI và <code>BookingData.CreateOrder</code> với giao dịch <code>BEGIN IMMEDIATE</code> + partial unique index <code>UX_Tickets_ActiveSeat</code>.</p>
+      <div class="flow-col">
+        <div class="flow-row center">
+          <div class="node"><strong>1. Chọn suất &amp; 1–10 ghế</strong><small>Chặn ghế bảo trì &amp; ghế đã đặt ngay trên sơ đồ</small></div>
+          <div class="arrow-right">→</div>
+          <div class="node"><strong>2. Điểm thưởng &amp; PTTT</strong><small>Đổi tối đa 50% (1đ = 1.000đ) · Online cấm Cash</small></div>
+          <div class="arrow-right">→</div>
+          <div class="node decision"><strong>3. BEGIN IMMEDIATE</strong><small>Kiểm tra lại Suất OpenForSale, Phòng Active, Ghế trống</small></div>
+        </div>
+        <div class="arrow-down">↓</div>
+        <div class="split">
+          <div class="branch-box">
+            <span class="branch-title red">Vi phạm / Ghế vừa có người đặt</span>
+            <div class="node error"><strong>Rollback toàn bộ giao dịch</strong><small>Không tạo đơn/vé dở dang, không trừ điểm hội viên</small></div>
+          </div>
+          <div class="branch-box">
+            <span class="branch-title green">Hợp lệ — Ghi nguyên tử &amp; Commit</span>
+            <div class="node db"><strong>Tính lại giá ở tầng Data &amp; phát hành vé</strong><small>INSERT Orders (HD-...) · INSERT Tickets (VE-...) bảo vệ bởi UX_Tickets_ActiveSeat · cộng điểm (1đ/10.000đ) &amp; nâng hạng Tier</small></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="card" id="s4">
+      <h2><span class="badge-num">4</span> Hủy vé &amp; Hoàn điểm theo tỷ lệ</h2>
+      <p class="subtitle">Xử lý nguyên tử tại <code>BookingData.CancelCustomerTicket</code>, giải phóng ghế ngay lập tức và đồng bộ lại hồ sơ qua <code>App.RefreshCurrentMemberProfile()</code>.</p>
+      <div class="flow-col">
+        <div class="node wide decision"><strong>Kiểm tra quyền &amp; điều kiện trong BEGIN IMMEDIATE</strong><small>Đúng CustomerId · Vé = Booked · Hóa đơn != Cancelled · Suất = OpenForSale / Scheduled</small></div>
+        <div class="arrow-down"><span class="arrow-label">Đạt điều kiện → UPDATE Tickets SET Status = Cancelled</span>↓</div>
+        <div class="split">
+          <div class="branch-box">
+            <span class="branch-title">Hủy một phần (còn vé khác)</span>
+            <div class="node db"><strong>Orders → PartiallyRefunded</strong><small>Hoàn PointsUsed theo tỷ lệ giá vé hủy · cập nhật lại PointsUsed, DiscountAmount, TotalAmount</small></div>
+          </div>
+          <div class="branch-box">
+            <span class="branch-title red">Hủy hết toàn bộ vé</span>
+            <div class="node db"><strong>Orders → Cancelled</strong><small>Đặt TotalAmount = 0, PointsUsed = 0, DiscountAmount = 0</small></div>
+          </div>
+        </div>
+        <div class="arrow-down">↓</div>
+        <div class="node wide db"><strong>Cập nhật hội viên &amp; Commit</strong><small>Hoàn phần điểm đổi tương ứng, trừ lại điểm tích lũy &amp; TotalSpent của phần vé hủy, tính lại hạng Member / Silver / Gold / Platinum</small></div>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section class="card" id="s5">
+      <h2><span class="badge-num">5</span> Soát vé Check-in tại rạp</h2>
+      <p class="subtitle">Tra cứu không phân biệt hoa/thường tại <code>CheckInData.LookupTicketByCode</code> và xác nhận nguyên tử tại <code>ConfirmCheckIn</code>.</p>
+      <div class="flow-row center">
+        <div class="node"><strong>Quét / nhập TicketCode</strong><small>Trim &amp; không phân biệt hoa/thường</small></div>
+        <div class="arrow-right">→</div>
+        <div class="node decision"><strong>Vé Booked, Đơn chưa hủy,<br/>Suất OpenForSale / Scheduled?</strong><small>Chặn soát trùng, vé hủy, suất Cancelled &amp; Completed</small></div>
+        <div class="arrow-right">→</div>
+        <div class="node db"><strong>CheckedIn &amp; Ghi vết</strong><small>Lưu CheckedInAt, CheckedInByUserId · làm mới hàng chờ</small></div>
+      </div>
+    </section>
+
+    <!-- 6 -->
+    <section class="card" id="s6">
+      <h2><span class="badge-num">6</span> Quản trị Phim, Bảo trì Ghế &amp; Lập lịch chiếu (+15 phút)</h2>
+      <p class="subtitle">Mọi quy tắc cốt lõi được khóa tập trung ở tầng <code>Data/</code> (<code>MovieData</code>, <code>RoomData.TrySetSeatActive</code>, <code>ShowtimeData.SaveShowtime</code>).</p>
+      <div class="split">
+        <div class="branch-box">
+          <span class="branch-title">Phim &amp; Thể loại</span>
+          <div class="node"><strong>Lưu phim + đồng bộ MovieGenres</strong><small>BEGIN IMMEDIATE · dọn file poster mới copy nếu lưu DB lỗi</small></div>
+          <div class="node error"><strong>Xóa phim có suất chiếu</strong><small>Chặn bởi ON DELETE RESTRICT</small></div>
+        </div>
+        <div class="branch-box">
+          <span class="branch-title blue">Phòng &amp; Bảo trì ghế</span>
+          <div class="node decision"><strong>RoomData.TrySetSeatActive</strong><small>Đếm vé Booked/CheckedIn của ghế trong BEGIN IMMEDIATE</small></div>
+          <div class="node db"><strong>An toàn trạng thái ghế</strong><small>Chặn khóa ghế đang có vé (VD: E5); bật/tắt ghế trống nguyên tử</small></div>
+        </div>
+        <div class="branch-box">
+          <span class="branch-title green">Lập lịch chiếu (+15p)</span>
+          <div class="node decision"><strong>ShowtimeData.SaveShowtime</strong><small>End = Start + Duration + 15p · chặn giá âm, phim Ended, phòng đóng, trùng giờ cùng phòng</small></div>
+          <div class="node"><strong>Suất đã phát sinh vé</strong><small>Khóa sửa phim/phòng/giờ/giá · chặn xóa (RESTRICT)</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 -->
+    <section class="card" id="s7">
+      <h2><span class="badge-num">7</span> Hóa đơn, Doanh thu &amp; Quản trị Tài khoản</h2>
+      <p class="subtitle">Tổng hợp báo cáo chỉ đọc ở <code>OrderData</code> / <code>AdminOrdersViewModel</code> và cơ chế bảo vệ tài khoản <code>Admin</code> gốc ở <code>UserData</code>.</p>
+      <div class="split">
+        <div class="branch-box">
+          <span class="branch-title">Hóa đơn &amp; Doanh thu</span>
+          <div class="node wide"><strong>Lọc 5 tiêu chí động</strong><small>Ngày · Kênh (Tại quầy / Tự đặt) · 4 PTTT · Trạng thái · Từ khóa → tính 4 KPI, cơ cấu PTTT &amp; phân bổ doanh thu theo phim</small></div>
+        </div>
+        <div class="branch-box">
+          <span class="branch-title red">Nhân sự &amp; Tài khoản</span>
+          <div class="node wide"><strong>Bảo vệ quản trị &amp; lịch sử</strong><small>Cấm tạo/đổi vai trò lên Admin, cấm khóa/xóa Admin gốc &amp; chính mình; đồng bộ 1-1 Users ↔ Customers; chỉ xóa cứng khi chưa có giao dịch</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 -->
+    <section class="card" id="s8">
+      <h2><span class="badge-num">8</span> Tài khoản Mẫu &amp; Checklist Demo 5 Phút</h2>
+      <p class="subtitle">Dữ liệu mẫu sẵn sàng trong <code>cinema.db</code> (29 tài khoản, 15 phim, 4 phòng / 354 ghế, 28 suất, 98 hóa đơn, 160 vé).</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Vai trò</th>
+            <th>Tài khoản / Mật khẩu</th>
+            <th>Phạm vi màn hình</th>
+            <th>Tình huống nên kiểm thử khi trình diễn</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Admin</strong></td>
+            <td><code>admin</code> / <code>Admin@123</code></td>
+            <td>6 màn hình quản trị</td>
+            <td>Xem KPI &amp; lấp đầy; thử khóa bảo trì ghế <code>E5</code> (Phòng 1) bị chặn; tạo suất trùng giờ bị chặn; xem doanh thu theo phim</td>
+          </tr>
+          <tr>
+            <td><strong>Staff</strong></td>
+            <td><code>staff1</code> / <code>Staff@123</code></td>
+            <td>4 màn hình quầy</td>
+            <td>Thử bấm ghế bảo trì <code>B1</code>; gắn hội viên <code>0901000001</code>, đổi điểm &amp; xuất vé tiền mặt; check-in mã vé 2 lần</td>
+          </tr>
+          <tr>
+            <td><strong>Customer</strong></td>
+            <td><code>khach1</code> / <code>Khach@123</code></td>
+            <td>3 màn hình hội viên</td>
+            <td>Tự đặt 2 ghế có đổi 20 điểm (cấm tiền mặt); hủy 1 vé để kiểm tra <em>Hoàn một phần</em>, hoàn điểm tỷ lệ và giải phóng ghế</td>
+          </tr>
+        </tbody>
+      </table>
+      <ol class="checklist">
+        <li>Đăng nhập với <code>admin</code> / <code>staff1</code> / <code>khach1</code> (có sẵn nút điền nhanh) để minh họa phân quyền Sidebar 6 / 4 / 3 màn hình.</li>
+        <li>Thực hiện trọn vòng POS → Check-in bằng <code>staff1</code> và thử check-in lặp lại lần hai.</li>
+        <li>Thực hiện trọn vòng Tự đặt 2 vé đổi điểm → Hủy 1 vé bằng <code>khach1</code> để chứng minh hoàn điểm tỷ lệ.</li>
+        <li>Chạy <code>dotnet test CinemaManageProject.slnx</code> hiển thị <strong>111/111 ca kiểm thử đạt 100%</strong>.</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>
