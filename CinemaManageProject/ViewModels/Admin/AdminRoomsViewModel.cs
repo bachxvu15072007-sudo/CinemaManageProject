@@ -67,6 +67,8 @@ public sealed partial class AdminRoomsViewModel : ViewModelBase
     private bool _suppressRoomLoad;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedRoom))]
+    [NotifyPropertyChangedFor(nameof(RoomActionLabel))]
     private AdminRoomRow? _selectedRoom;
 
     [ObservableProperty]
@@ -92,8 +94,12 @@ public sealed partial class AdminRoomsViewModel : ViewModelBase
     public ObservableCollection<SeatRowGroup> SeatRows { get; } = [];
     public ObservableCollection<SeatOrderRow> SeatOrders { get; } = [];
 
+    public bool HasSelectedRoom => SelectedRoom is not null;
     public bool HasSelectedSeat => SelectedSeat is not null;
     public bool HasNoSeatOrders => HasSelectedSeat && SeatOrders.Count == 0;
+    public string RoomActionLabel => SelectedRoom?.IsActive == true
+        ? "Tạm đóng phòng chiếu"
+        : "Mở lại phòng chiếu";
     public string SeatActionLabel => SelectedSeat?.IsAvailable == true
         ? "Đặt bảo trì (Không cho đặt)"
         : "Mở lại khả dụng (Available)";
@@ -184,6 +190,33 @@ public sealed partial class AdminRoomsViewModel : ViewModelBase
         SuccessMessage = targetAvailable
             ? $"Đã mở khả dụng (Available) cho ghế {code}."
             : $"Đã chuyển ghế {code} sang bảo trì (không cho đặt).";
+    }
+
+    public void ToggleSelectedRoomActive()
+    {
+        ClearMessages();
+        if (SelectedRoom is null)
+        {
+            return;
+        }
+
+        bool targetActive = !SelectedRoom.IsActive;
+        string roomName = SelectedRoom.Name;
+        int roomId = SelectedRoom.RoomId;
+
+        SeatToggleResult result = RoomData.TrySetRoomActive(roomId, targetActive);
+        if (!result.Succeeded)
+        {
+            ErrorMessage = result.ErrorMessage ?? "Không thể cập nhật trạng thái phòng chiếu.";
+            return;
+        }
+
+        _selectedRoomId = roomId;
+        LoadData();
+        OnPropertyChanged(nameof(RoomActionLabel));
+        SuccessMessage = targetActive
+            ? $"Đã mở lại hoạt động cho {roomName}."
+            : $"Đã tạm đóng {roomName} (không hiển thị trong danh sách mở bán).";
     }
 
     private void ShowSelectedRoom(AdminRoomRow room)

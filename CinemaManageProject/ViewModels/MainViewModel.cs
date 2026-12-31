@@ -48,12 +48,15 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private CinemaThemeOption _selectedThemeOption;
 
+    [ObservableProperty]
+    private string _userFullName = string.Empty;
+
     public MainViewModel()
     {
         User user = App.CurrentUser
             ?? throw new InvalidOperationException("Chưa đăng nhập.");
 
-        UserFullName = user.FullName;
+        _userFullName = user.FullName;
         UsernameDisplay = $"@{user.Username}";
         RoleDisplay = user.Role switch
         {
@@ -68,6 +71,14 @@ public sealed partial class MainViewModel : ViewModelBase
         LoadRoleDashboard(user.Role);
     }
 
+    public void RefreshCurrentUserHeader()
+    {
+        if (App.CurrentUser is not null)
+        {
+            UserFullName = App.CurrentUser.FullName;
+        }
+    }
+
     public IReadOnlyList<CinemaThemeOption> ThemeOptions => ThemeHelper.ThemeOptions;
 
     partial void OnSelectedThemeOptionChanged(CinemaThemeOption value)
@@ -78,7 +89,6 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
-    public string UserFullName { get; }
     public string UsernameDisplay { get; }
     public string RoleDisplay { get; }
 
@@ -129,6 +139,18 @@ public sealed partial class MainViewModel : ViewModelBase
             case "customers": SwitchOrReload(() => new StaffCustomersViewModel()); break;
             case "browse": SwitchOrReload(() => new CustomerBrowseViewModel()); break;
             case "mytickets": SwitchOrReload(() => new CustomerMyTicketsViewModel()); break;
+            case "profile":
+                if (CurrentDashboard is ProfileViewModel)
+                {
+                    CurrentDashboard.LoadData();
+                }
+                else
+                {
+                    var profileVm = new ProfileViewModel();
+                    profileVm.ProfileUpdated += RefreshCurrentUserHeader;
+                    CurrentDashboard = profileVm;
+                }
+                break;
             default: CurrentDashboard?.LoadData(); break;
         }
     }
@@ -159,6 +181,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 MenuItems.Add(new SidebarMenuItem("showtimes", "Lịch chiếu", SymbolRegular.Clock24));
                 MenuItems.Add(new SidebarMenuItem("orders", "Hóa đơn & doanh thu", SymbolRegular.Receipt24));
                 MenuItems.Add(new SidebarMenuItem("users", "Nhân sự & tài khoản", SymbolRegular.People24));
+                MenuItems.Add(new SidebarMenuItem("profile", "Thông tin cá nhân", SymbolRegular.Person24));
                 break;
 
             case UserRole.Staff:
@@ -167,6 +190,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 MenuItems.Add(new SidebarMenuItem("pos", "Bán vé tại quầy", SymbolRegular.TicketDiagonal24));
                 MenuItems.Add(new SidebarMenuItem("checkin", "Soát vé check-in", SymbolRegular.CheckmarkCircle24));
                 MenuItems.Add(new SidebarMenuItem("customers", "Khách hàng", SymbolRegular.People24));
+                MenuItems.Add(new SidebarMenuItem("profile", "Thông tin cá nhân", SymbolRegular.Person24));
                 break;
 
             default:
@@ -174,6 +198,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 MenuItems.Add(new SidebarMenuItem("dashboard", "Trang chủ", SymbolRegular.Board24) { IsSelected = true });
                 MenuItems.Add(new SidebarMenuItem("browse", "Phim & lịch chiếu", SymbolRegular.Filmstrip24));
                 MenuItems.Add(new SidebarMenuItem("mytickets", "Vé của tôi", SymbolRegular.TicketDiagonal24));
+                MenuItems.Add(new SidebarMenuItem("profile", "Thông tin cá nhân", SymbolRegular.Person24));
                 break;
         }
     }

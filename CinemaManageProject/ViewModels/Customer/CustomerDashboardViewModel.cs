@@ -91,6 +91,8 @@ public sealed partial class CustomerDashboardViewModel : ViewModelBase
     [ObservableProperty] private string _memberName = string.Empty;
     [ObservableProperty] private string _memberPhone = string.Empty;
     [ObservableProperty] private string _tierDisplay = "Thành viên";
+    [ObservableProperty] private string _tierProgressText = "0đ / 1.000.000đ để lên hạng Silver";
+    [ObservableProperty] private double _tierProgressRatio;
     [ObservableProperty] private string _pointsText = "0 điểm";
     [ObservableProperty] private string _totalSpentText = "0đ";
     [ObservableProperty] private string _activeTicketsText = "0 vé";
@@ -128,6 +130,32 @@ public sealed partial class CustomerDashboardViewModel : ViewModelBase
     public void SetFilter(string? filter) => SelectedFilter = filter ?? "All";
     public void SelectMovie(CustomerMovieRow? movie) => SelectedMovie = movie;
 
+    public static (string ProgressText, double Ratio) ComputeTierProgress(decimal totalSpent)
+    {
+        if (totalSpent >= 10_000_000m)
+        {
+            return ("Hạng cao nhất (Platinum) — tận hưởng mọi đặc quyền!", 1.0);
+        }
+
+        if (totalSpent >= 5_000_000m)
+        {
+            decimal remain = 10_000_000m - totalSpent;
+            double ratio = Math.Clamp((double)((totalSpent - 5_000_000m) / 5_000_000m), 0, 1);
+            return ($"Còn {FormatHelper.FormatVnd(remain)} để lên hạng Platinum", ratio);
+        }
+
+        if (totalSpent >= 1_000_000m)
+        {
+            decimal remain = 5_000_000m - totalSpent;
+            double ratio = Math.Clamp((double)((totalSpent - 1_000_000m) / 4_000_000m), 0, 1);
+            return ($"Còn {FormatHelper.FormatVnd(remain)} để lên hạng Gold", ratio);
+        }
+
+        decimal toSilver = Math.Max(0m, 1_000_000m - totalSpent);
+        double silverRatio = Math.Clamp((double)(totalSpent / 1_000_000m), 0, 1);
+        return ($"Còn {FormatHelper.FormatVnd(toSilver)} để lên hạng Silver", silverRatio);
+    }
+
     public override void LoadData()
     {
         CustomerDashboardSnapshot data = DashboardData.LoadCustomerDashboard(
@@ -143,8 +171,10 @@ public sealed partial class CustomerDashboardViewModel : ViewModelBase
         MemberName = profile?.FullName ?? App.CurrentUser?.FullName ?? "Khách hàng";
         MemberPhone = profile?.Phone ?? App.CurrentUser?.Phone ?? "Chưa cập nhật";
         TierDisplay = FormatHelper.FormatTier(profile?.Tier.ToString());
+        decimal spent = profile?.TotalSpent ?? 0m;
+        (TierProgressText, TierProgressRatio) = ComputeTierProgress(spent);
         PointsText = FormatHelper.FormatPoints(profile?.LoyaltyPoints ?? 0);
-        TotalSpentText = FormatHelper.FormatVnd(profile?.TotalSpent ?? 0m);
+        TotalSpentText = FormatHelper.FormatVnd(spent);
 
         _allMovies.Clear();
         foreach (CustomerDashboardMovieDto mov in data.Movies)

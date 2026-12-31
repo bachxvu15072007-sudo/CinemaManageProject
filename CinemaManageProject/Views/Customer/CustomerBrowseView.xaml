@@ -45,7 +45,21 @@
                 BorderBrush="#59E5A93C"
                 Margin="0,0,0,16">
             <StackPanel>
-                <TextBlock Text="Xác nhận đặt vé trực tuyến" FontSize="12" FontWeight="Medium" Foreground="#E5A93C" />
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="Xác nhận đặt vé trực tuyến" FontSize="12" FontWeight="Medium" Foreground="#E5A93C" VerticalAlignment="Center" />
+                    <Button DockPanel.Dock="Right"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Height="30"
+                            MinHeight="30"
+                            Padding="12,0"
+                            Visibility="{Binding CanPrintLastBooking, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
+                            Click="OnPrintLastBookingClick">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="Print24" FontSize="14" Foreground="#E5A93C" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Xem trước &amp; In vé QR / PDF" FontSize="12" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </DockPanel>
                 <Control Style="{StaticResource TicketStubDividerStyle}" Margin="0,8" />
                 <TextBlock Text="{Binding LastBookingSummary}" FontSize="13" Foreground="#EFE9DE" Typography.NumeralAlignment="Tabular" TextWrapping="Wrap" />
             </StackPanel>

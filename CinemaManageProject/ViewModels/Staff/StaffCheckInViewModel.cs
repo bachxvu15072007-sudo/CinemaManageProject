@@ -22,6 +22,7 @@ public sealed partial class StaffCheckInViewModel : ViewModelBase
     private CheckInTicketRow? _currentTicket;
 
     [ObservableProperty] private CheckInTicketRow? _selectedQueueTicket;
+    [ObservableProperty] private AvailableSwapSeatOption? _selectedSwapSeat;
     [ObservableProperty] private string _ticketCodeInput = string.Empty;
     [ObservableProperty] private string _searchKeyword = string.Empty;
 
@@ -43,6 +44,10 @@ public sealed partial class StaffCheckInViewModel : ViewModelBase
     }
 
     public ObservableCollection<CheckInTicketRow> FilteredTickets { get; } = [];
+    public ObservableCollection<AvailableSwapSeatOption> AvailableSwapSeats { get; } = [];
+
+    public bool HasAvailableSwapSeats => AvailableSwapSeats.Count > 0;
+    public bool CanSwapSeat => CanConfirmCheckIn && SelectedSwapSeat is not null;
 
     public string? BookedFilterTag => StatusFilter == nameof(TicketStatus.Booked) ? "Active" : null;
     public string? CheckedInFilterTag => StatusFilter == nameof(TicketStatus.CheckedIn) ? "Active" : null;
@@ -58,6 +63,13 @@ public sealed partial class StaffCheckInViewModel : ViewModelBase
 
     partial void OnSearchKeywordChanged(string value) => ApplyFilter();
     partial void OnStatusFilterChanged(string value) => ApplyFilter();
+    partial void OnSelectedSwapSeatChanged(AvailableSwapSeatOption? value) => OnPropertyChanged(nameof(CanSwapSeat));
+
+    partial void OnCurrentTicketChanged(CheckInTicketRow? value)
+    {
+        RefreshSwapSeats(value);
+        OnPropertyChanged(nameof(CanSwapSeat));
+    }
 
     partial void OnSelectedQueueTicketChanged(CheckInTicketRow? value)
     {
@@ -153,6 +165,76 @@ public sealed partial class StaffCheckInViewModel : ViewModelBase
         }
 
         SuccessMessage = $"Check-in thành công vé {CurrentTicket?.TicketCode} — {CurrentTicket?.MovieTitle} ({CurrentTicket?.RoomAndSeat}).";
+    }
+
+    public void SwapCurrentTicketSeat()
+    {
+        ClearMessages();
+        if (CurrentTicket is null || SelectedSwapSeat is null)
+        {
+            ErrorMessage = "Vui lòng chọn ghế trống cùng hạng cần đổi sang.";
+            return;
+        }
+
+        string oldSeat = CurrentTicket.SeatCode;
+        int staffId = App.CurrentUser?.UserId ?? 0;
+        CheckInActionResult result = CheckInData.TrySwapTicketSeat(CurrentTicket.TicketId, SelectedSwapSeat.SeatId, staffId);
+        if (!result.Succeeded)
+        {
+            ErrorMessage = result.ErrorMessage ?? "Không thể đổi ghế cho vé này.";
+            RefreshSwapSeats(CurrentTicket);
+            return;
+        }
+
+        CheckInTicketRow? updated = result.UpdatedTicket;
+        LoadData();
+        if (updated is not null)
+        {
+            CurrentTicket = updated;
+        }
+
+        SuccessMessage = $"Đã đổi ghế vé {CurrentTicket?.TicketCode} từ {oldSeat} sang {CurrentTicket?.SeatCode} ({CurrentTicket?.SeatTypeDisplay}).";
+    }
+
+    public void CancelCurrentTicketByStaff()
+    {
+        ClearMessages();
+        if (CurrentTicket is null)
+        {
+            ErrorMessage = "Vui lòng chọn vé cần hủy.";
+            return;
+        }
+
+        string ticketCode = CurrentTicket.TicketCode;
+        int staffId = App.CurrentUser?.UserId ?? 0;
+        CancelTicketResult result = BookingData.CancelTicketByStaff(CurrentTicket.TicketId, staffId);
+        if (!result.Succeeded)
+        {
+            ErrorMessage = result.ErrorMessage ?? "Không thể hủy vé tại quầy.";
+            return;
+        }
+
+        LoadData();
+        SuccessMessage = $"Đã hủy vé {ticketCode} tại quầy — hoàn {Helpers.FormatHelper.FormatVnd(result.RefundedAmount)} và giải phóng ghế ngay.";
+    }
+
+    private void RefreshSwapSeats(CheckInTicketRow? ticket)
+    {
+        AvailableSwapSeats.Clear();
+        SelectedSwapSeat = null;
+
+        if (ticket is not null && ticket.CanCheckIn)
+        {
+            foreach (AvailableSwapSeatOption opt in CheckInData.LoadAvailableSameTierSeats(ticket.ShowtimeId, ticket.SeatType, ticket.SeatId))
+            {
+                AvailableSwapSeats.Add(opt);
+            }
+
+            SelectedSwapSeat = AvailableSwapSeats.FirstOrDefault();
+        }
+
+        OnPropertyChanged(nameof(HasAvailableSwapSeats));
+        OnPropertyChanged(nameof(CanSwapSeat));
     }
 
     public void ClearLookup()

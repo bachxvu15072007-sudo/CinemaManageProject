@@ -61,4 +61,20 @@ public partial class CustomerBrowseView : UserControl
     private void OnClearSeatsClick(object sender, RoutedEventArgs e) => ViewModel?.ClearSelectedSeats();
     private void OnApplyMaxPointsClick(object sender, RoutedEventArgs e) => ViewModel?.ApplyMaxPoints();
     private void OnConfirmBookingClick(object sender, RoutedEventArgs e) => ViewModel?.ConfirmBooking();
+
+    private void OnPrintLastBookingClick(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel?.LastBookingReceiptData is not PrintableReceiptData receipt)
+        {
+            return;
+        }
+
+        var doc = TicketPrintHelper.BuildPosReceiptAndTicketsDocument(receipt);
+        PrintPreviewWindow.ShowPreview(
+            Window.GetWindow(this),
+            doc,
+            $"Vé điện tử QR — {receipt.OrderCode}",
+            $"{receipt.Tickets.Count} vé • {receipt.CustomerDisplay}",
+            $"Cineverse_Ticket_{receipt.OrderCode}");
+    }
 }

@@ -175,11 +175,18 @@
                             </TextBlock>
                         </Grid>
 
-                        <Border Style="{StaticResource SubCardBorderStyle}">
+                        <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,0,12">
                             <TextBlock Text="Loại phòng, kích thước lưới và hạng ghế cố định theo thiết kế vật lý của rạp"
                                        Style="{StaticResource MutedCaptionTextStyle}"
                                        TextWrapping="Wrap" />
                         </Border>
+
+                        <Button Content="{Binding RoomActionLabel}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                IsEnabled="{Binding HasSelectedRoom}"
+                                Height="34"
+                                MinHeight="34"
+                                Click="OnToggleRoomActiveClick" />
                     </StackPanel>
                 </Border>
             </StackPanel>

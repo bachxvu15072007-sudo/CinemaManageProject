@@ -798,6 +798,19 @@ public static class BookingData
     }
 
     public static CancelTicketResult CancelCustomerTicket(int ticketId, int customerId)
+        => CancelTicketCore(ticketId, requiredCustomerId: customerId, isStaffCounterCancel: false);
+
+    public static CancelTicketResult CancelTicketByStaff(int ticketId, int staffUserId)
+    {
+        if (staffUserId <= 0)
+        {
+            return CancelFail("Không xác định được tài khoản nhân viên thực hiện hủy vé.");
+        }
+
+        return CancelTicketCore(ticketId, requiredCustomerId: null, isStaffCounterCancel: true);
+    }
+
+    private static CancelTicketResult CancelTicketCore(int ticketId, int? requiredCustomerId, bool isStaffCounterCancel)
     {
         try
         {
@@ -824,9 +837,11 @@ public static class BookingData
                 new { tid = ticketId },
                 tx);
 
-            if (row is null || row.CustomerId != customerId)
+            if (row is null || (requiredCustomerId.HasValue && row.CustomerId != requiredCustomerId.Value))
             {
-                return CancelFail("Không tìm thấy vé thuộc tài khoản của bạn.");
+                return CancelFail(isStaffCounterCancel
+                    ? "Không tìm thấy vé cần hủy."
+                    : "Không tìm thấy vé thuộc tài khoản của bạn.");
             }
 
             if (row.TicketStatus != nameof(TicketStatus.Booked))
@@ -860,19 +875,22 @@ public static class BookingData
                 new { oid = row.OrderId },
                 tx);
 
-            CustomerTxRow? cust = conn.QueryFirstOrDefault<CustomerTxRow>(
-                "SELECT CustomerId, LoyaltyPoints, TotalSpent FROM Customers WHERE CustomerId = @cid LIMIT 1;",
-                new { cid = customerId },
-                tx);
+            CustomerTxRow? cust = row.CustomerId.HasValue
+                ? conn.QueryFirstOrDefault<CustomerTxRow>(
+                    "SELECT CustomerId, LoyaltyPoints, TotalSpent FROM Customers WHERE CustomerId = @cid LIMIT 1;",
+                    new { cid = row.CustomerId.Value },
+                    tx)
+                : null;
 
-            if (cust is null)
+            if (!isStaffCounterCancel && cust is null)
             {
                 return CancelFail("Không tìm thấy hồ sơ hội viên.", row.OrderStatus);
             }
 
             string newOrderStatus;
             decimal refundedAmount;
-            int nextPoints;
+            int nextPoints = 0;
+            string nextTier = nameof(CustomerTier.Member);
 
             if (remainingActiveCount == 0)
             {
@@ -890,8 +908,11 @@ public static class BookingData
                     new { oid = row.OrderId },
                     tx);
 
-                int earnedToRevert = CalculateEarnedPoints(row.OrderTotalAmount);
-                nextPoints = Math.Max(0, cust.LoyaltyPoints - earnedToRevert + row.OrderPointsUsed);
+                if (cust is not null)
+                {
+                    int earnedToRevert = CalculateEarnedPoints(row.OrderTotalAmount);
+                    nextPoints = Math.Max(0, cust.LoyaltyPoints - earnedToRevert + row.OrderPointsUsed);
+                }
             }
             else
             {
@@ -920,17 +941,23 @@ public static class BookingData
                     new { ptsUsed = remainingPointsUsed, disc = remainingDiscount, newTotal = newOrderTotal, oid = row.OrderId },
                     tx);
 
-                int earnedDelta = Math.Max(0, CalculateEarnedPoints(row.OrderTotalAmount) - CalculateEarnedPoints(newOrderTotal));
-                nextPoints = Math.Max(0, cust.LoyaltyPoints - earnedDelta + pointsToRefund);
+                if (cust is not null)
+                {
+                    int earnedDelta = Math.Max(0, CalculateEarnedPoints(row.OrderTotalAmount) - CalculateEarnedPoints(newOrderTotal));
+                    nextPoints = Math.Max(0, cust.LoyaltyPoints - earnedDelta + pointsToRefund);
+                }
             }
 
-            decimal nextSpent = Math.Max(0m, cust.TotalSpent - refundedAmount);
-            string nextTier = ComputeTier(nextSpent);
+            if (cust is not null)
+            {
+                decimal nextSpent = Math.Max(0m, cust.TotalSpent - refundedAmount);
+                nextTier = ComputeTier(nextSpent);
 
-            conn.Execute(
-                "UPDATE Customers SET LoyaltyPoints = @pts, TotalSpent = @spent, Tier = @tier WHERE CustomerId = @cid;",
-                new { pts = nextPoints, spent = nextSpent, tier = nextTier, cid = customerId },
-                tx);
+                conn.Execute(
+                    "UPDATE Customers SET LoyaltyPoints = @pts, TotalSpent = @spent, Tier = @tier WHERE CustomerId = @cid;",
+                    new { pts = nextPoints, spent = nextSpent, tier = nextTier, cid = cust.CustomerId },
+                    tx);
+            }
 
             tx.Commit();
             return new CancelTicketResult(true, newOrderStatus, refundedAmount, nextPoints, nextTier, null);
