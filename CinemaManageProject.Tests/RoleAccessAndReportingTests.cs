@@ -23,9 +23,9 @@ public sealed class RoleAccessAndReportingTests
     }
 
     [Theory]
-    [InlineData("admin", "Admin@123", new[] { "dashboard", "movies", "rooms", "showtimes", "orders", "users" })]
-    [InlineData("staff1", "Staff@123", new[] { "dashboard", "pos", "checkin", "customers" })]
-    [InlineData("khach1", "Khach@123", new[] { "dashboard", "browse", "mytickets" })]
+    [InlineData("admin", "Admin@123", new[] { "dashboard", "movies", "rooms", "showtimes", "orders", "users", "profile" })]
+    [InlineData("staff1", "Staff@123", new[] { "dashboard", "pos", "checkin", "customers", "profile" })]
+    [InlineData("khach1", "Khach@123", new[] { "dashboard", "browse", "mytickets", "profile" })]
     public void MainViewModel_SidebarNavigation_ExposesOnlyMenusAllowedForRole(
         string username,
         string password,
