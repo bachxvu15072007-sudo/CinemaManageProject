@@ -1,11 +1,10 @@
 ﻿using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
-using System.Windows.Media;
 using CinemaManageProject.Data;
+using CinemaManageProject.Helpers;
 using CinemaManageProject.Models;
 using CinemaManageProject.Views;
-using Wpf.Ui.Appearance;
 
 namespace CinemaManageProject;
 
@@ -55,7 +54,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        ApplicationAccentColorManager.Apply(Color.FromRgb(0xE5, 0xA9, 0x3C), ApplicationTheme.Dark);
+        ThemeHelper.InitializeSavedTheme();
         ShowLoginWindow();
     }
 
@@ -114,28 +113,29 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Bật thanh tiêu đề tối thuần Windows 10/11 (DWM) cho Window chuẩn mà không dùng WindowChrome/FluentWindow.
+    /// Bật thanh tiêu đề tối thuần Windows 10/11 (DWM) cho Window chuẩn và tự cập nhật theo chủ đề 4 mùa / Nguyên bản.
     /// </summary>
     public static void ApplyDarkTitleBar(Window window)
     {
-        window.SourceInitialized += (_, _) =>
+        window.SourceInitialized += (_, _) => RefreshWindowDarkTitleBar(window);
+    }
+
+    public static void RefreshWindowDarkTitleBar(Window window)
+    {
+        nint hwnd = new WindowInteropHelper(window).Handle;
+        if (hwnd == nint.Zero)
         {
-            nint hwnd = new WindowInteropHelper(window).Handle;
-            if (hwnd == nint.Zero)
-            {
-                return;
-            }
+            return;
+        }
 
-            int useDarkMode = 1;
-            _ = DwmSetWindowAttribute(hwnd, 20, ref useDarkMode, sizeof(int));
+        int useDarkMode = 1;
+        _ = DwmSetWindowAttribute(hwnd, 20, ref useDarkMode, sizeof(int));
 
-            // COLORREF (0x00BBGGRR) cho màu nền #12110F và viền #2B2926 (Warm Charcoal) trên Windows 11
-            int captionColor = 0x000F1112;
-            _ = DwmSetWindowAttribute(hwnd, 35, ref captionColor, sizeof(int));
+        int captionColor = ThemeHelper.Palette.DwmCaptionColorRef;
+        _ = DwmSetWindowAttribute(hwnd, 35, ref captionColor, sizeof(int));
 
-            int borderColor = 0x0026292B;
-            _ = DwmSetWindowAttribute(hwnd, 34, ref borderColor, sizeof(int));
-        };
+        int borderColor = ThemeHelper.Palette.DwmBorderColorRef;
+        _ = DwmSetWindowAttribute(hwnd, 34, ref borderColor, sizeof(int));
     }
 
     [DllImport("dwmapi.dll")]

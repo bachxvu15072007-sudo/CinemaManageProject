@@ -1,4 +1,5 @@
 using CinemaManageProject.Data;
+using CinemaManageProject.Helpers;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels;
@@ -26,6 +27,19 @@ public sealed partial class LoginViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _regEmail = string.Empty;
+
+    [ObservableProperty]
+    private CinemaThemeOption _selectedThemeOption = ThemeHelper.GetOption(ThemeHelper.Palette.CurrentThemeId);
+
+    public IReadOnlyList<CinemaThemeOption> ThemeOptions => ThemeHelper.ThemeOptions;
+
+    partial void OnSelectedThemeOptionChanged(CinemaThemeOption value)
+    {
+        if (value is not null && ThemeHelper.Palette.CurrentThemeId != value.Id)
+        {
+            ThemeHelper.ApplyTheme(value.Id);
+        }
+    }
 
     public event Action? LoginSucceeded;
     public event Action<string>? DemoPasswordRequested;

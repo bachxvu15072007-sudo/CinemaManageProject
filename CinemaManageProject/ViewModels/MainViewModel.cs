@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using CinemaManageProject.Helpers;
 using CinemaManageProject.Models;
 using CinemaManageProject.ViewModels.Admin;
 using CinemaManageProject.ViewModels.Customer;
@@ -44,6 +45,9 @@ public sealed partial class MainViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(SidebarToggleToolTip))]
     private bool _isSidebarOpen = true;
 
+    [ObservableProperty]
+    private CinemaThemeOption _selectedThemeOption;
+
     public MainViewModel()
     {
         User user = App.CurrentUser
@@ -58,8 +62,20 @@ public sealed partial class MainViewModel : ViewModelBase
             _ => "Hội viên"
         };
 
+        _selectedThemeOption = ThemeHelper.GetOption(ThemeHelper.Palette.CurrentThemeId);
+
         BuildSidebar(user.Role);
         LoadRoleDashboard(user.Role);
+    }
+
+    public IReadOnlyList<CinemaThemeOption> ThemeOptions => ThemeHelper.ThemeOptions;
+
+    partial void OnSelectedThemeOptionChanged(CinemaThemeOption value)
+    {
+        if (value is not null && ThemeHelper.Palette.CurrentThemeId != value.Id)
+        {
+            ThemeHelper.ApplyTheme(value.Id);
+        }
     }
 
     public string UserFullName { get; }

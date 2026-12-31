@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:helpers="clr-namespace:CinemaManageProject.Helpers"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
@@ -13,31 +14,50 @@
         ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen">
 
-    <StackPanel Margin="24">
-        <!-- HEADER LOGO -->
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,20">
-            <Border Background="#262421"
-                    BorderBrush="#4DE5A93C"
-                    BorderThickness="1"
-                    Width="36" Height="36"
-                    CornerRadius="8"
-                    Margin="0,0,12,0">
-                <ui:SymbolIcon Symbol="MoviesAndTv24"
-                               FontSize="16"
-                               Foreground="#E5A93C"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center" />
-            </Border>
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="CINEVERSE CINEMA"
-                           FontSize="15"
-                           FontWeight="SemiBold"
-                           Foreground="#EFE9DE" />
-                <TextBlock Text="Quản lý rạp chiếu và đặt vé"
-                           Style="{StaticResource MutedCaptionTextStyle}"
-                           Margin="0,2,0,0" />
-            </StackPanel>
-        </StackPanel>
+    <Grid>
+        <Border Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AmbientWashBrush}"
+                IsHitTestVisible="False" />
+
+        <StackPanel Margin="24">
+            <!-- HEADER LOGO & CHỌN CHỦ ĐỀ 4 MÙA -->
+            <DockPanel Margin="0,0,0,20" LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}"
+                            BorderBrush="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBorderBrush}"
+                            BorderThickness="1"
+                            Width="36" Height="36"
+                            CornerRadius="8"
+                            Margin="0,0,12,0">
+                        <ui:SymbolIcon Symbol="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=CurrentThemeIcon}"
+                                       FontSize="16"
+                                       Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="CINEVERSE CINEMA"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
+                        <TextBlock Text="Quản lý rạp chiếu và đặt vé"
+                                   Style="{StaticResource MutedCaptionTextStyle}"
+                                   Margin="0,2,0,0" />
+                    </StackPanel>
+                </StackPanel>
+
+                <ComboBox DockPanel.Dock="Right"
+                          Style="{StaticResource ModernComboBoxStyle}"
+                          Width="148"
+                          Height="32"
+                          MinHeight="32"
+                          FontSize="11"
+                          Padding="8,0"
+                          VerticalAlignment="Center"
+                          ToolTip="Chọn giao diện 4 mùa hoặc Nguyên bản"
+                          ItemsSource="{Binding ThemeOptions}"
+                          SelectedItem="{Binding SelectedThemeOption, Mode=TwoWay}"
+                          DisplayMemberPath="ShortName" />
+            </DockPanel>
 
         <!-- CARD CHÍNH -->
         <Border Style="{StaticResource CardBorderStyle}" Padding="24">
@@ -209,5 +229,6 @@
                 </StackPanel>
             </StackPanel>
         </Border>
-    </StackPanel>
+        </StackPanel>
+    </Grid>
 </Window>
