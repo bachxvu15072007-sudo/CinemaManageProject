@@ -46,7 +46,7 @@ Tài liệu này quy định các nguyên tắc bắt buộc khi làm việc tr�
   * Giá vé cơ bản khớp dữ liệu mẫu: `UnitPrice = (Showtime.BaseTicketPrice + Room.BasePriceSurcharge) * Seat.PriceMultiplier`.
 
 ## 5. Kiểm chứng & Quy tắc Git
-* **Bắt buộc xác minh sau khi sửa code:** Chạy `dotnet build CinemaManageProject.slnx -p:UseSharedCompilation=false` đạt `0 Warning(s)`, `0 Error(s)`, chạy `dotnet test CinemaManageProject.slnx` đạt `100%` pass (hiện 111 test) và kiểm tra khởi chạy thực tế không phát sinh lỗi binding XAML hay ngoại lệ SQLite.
+* **Bắt buộc xác minh sau khi sửa code:** Chạy `dotnet build CinemaManageProject.slnx -p:UseSharedCompilation=false` đạt `0 Warning(s)`, `0 Error(s)`, chạy `dotnet test CinemaManageProject.slnx` đạt `100%` pass (hiện 123 test) và kiểm tra khởi chạy thực tế không phát sinh lỗi binding XAML hay ngoại lệ SQLite.
 * **Git workflow:**
   * Dùng **Conventional Commits** (`feat(...)`, `fix(...)`, `docs(...)`, `refactor(...)`, `chore(...)`), tách mỗi đầu việc thành một commit gọn sạch.
   * Không bao giờ stage/commit thư mục build hay file tạm (`bin/`, `obj/`, `.vs/`, `*_wpftmp.csproj`).

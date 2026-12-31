@@ -98,6 +98,11 @@ public static class AuthData
             return new AuthResult(false, null, userErr);
         }
 
+        if (UserData.ValidateEmail(cleanEmail) is string emailErr)
+        {
+            return new AuthResult(false, null, emailErr);
+        }
+
         if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
         {
             return new AuthResult(false, null, "Mật khẩu phải từ 6 ký tự trở lên.");
@@ -117,13 +122,16 @@ public static class AuthData
                 return new AuthResult(false, null, "Tên đăng nhập đã tồn tại.");
             }
 
-            bool phoneExists = conn.ExecuteScalar<int?>(
-                "SELECT 1 FROM Customers WHERE Phone = @v LIMIT 1;",
+            var existingCustomer = conn.QueryFirstOrDefault<(int CustomerId, int? UserId)?>(
+                "SELECT CustomerId, UserId FROM Customers WHERE Phone = @v LIMIT 1;",
                 new { v = cleanPhone },
-                tx).HasValue;
-            if (phoneExists)
+                tx);
+            if (existingCustomer.HasValue)
             {
-                return new AuthResult(false, null, "Số điện thoại đã được đăng ký.");
+                string msg = existingCustomer.Value.UserId.HasValue
+                    ? "Số điện thoại đã được đăng ký tài khoản."
+                    : "Số điện thoại này đã có hồ sơ hội viên tại quầy. Vui lòng liên hệ nhân viên quầy hoặc quản trị viên để liên kết tài khoản.";
+                return new AuthResult(false, null, msg);
             }
 
             string passwordHash = PasswordHelper.HashPassword(password);

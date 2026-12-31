@@ -380,7 +380,9 @@ public sealed partial class StaffPosViewModel : ViewModelBase
         int pointsToUse = 0;
         if (SelectedCustomer is not null)
         {
-            if (!int.TryParse((PointsToUseText ?? string.Empty).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out pointsToUse) || pointsToUse < 0)
+            string rawPoints = (PointsToUseText ?? string.Empty).Trim();
+            if (!string.IsNullOrEmpty(rawPoints)
+                && (!int.TryParse(rawPoints, NumberStyles.Integer, CultureInfo.InvariantCulture, out pointsToUse) || pointsToUse < 0))
             {
                 ErrorMessage = "Số điểm thưởng áp dụng phải là số nguyên không âm.";
                 return;

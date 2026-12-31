@@ -49,6 +49,14 @@ public partial class StaffPosView : UserControl
     private void OnLookupCustomerClick(object sender, RoutedEventArgs e)
         => ViewModel?.LookupCustomer();
 
+    private void OnCustomerPhoneKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            ViewModel?.LookupCustomer();
+        }
+    }
+
     private void OnClearCustomerClick(object sender, RoutedEventArgs e)
         => ViewModel?.ClearCustomer();
 

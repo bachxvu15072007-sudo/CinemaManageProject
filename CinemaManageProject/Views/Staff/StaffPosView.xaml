@@ -382,7 +382,8 @@
                                     <ui:TextBox Grid.Column="0"
                                                 Style="{StaticResource SearchTextBoxStyle}"
                                                 PlaceholderText="Nhập số điện thoại hội viên"
-                                                Text="{Binding CustomerPhoneInput, UpdateSourceTrigger=PropertyChanged}">
+                                                Text="{Binding CustomerPhoneInput, UpdateSourceTrigger=PropertyChanged}"
+                                                KeyDown="OnCustomerPhoneKeyDown">
                                         <ui:TextBox.Icon>
                                             <ui:SymbolIcon Symbol="Call24" FontSize="16" Foreground="#948D82" />
                                         </ui:TextBox.Icon>

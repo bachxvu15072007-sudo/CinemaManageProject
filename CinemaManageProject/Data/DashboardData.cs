@@ -208,8 +208,9 @@ public static class DashboardData
                 (SELECT COALESCE(SUM(TotalAmount), 0) FROM Orders WHERE StaffUserId = @sid AND Status != 'Cancelled') AS MyRevenue,
                 (SELECT COUNT(*)
                  FROM Showtimes s
+                 INNER JOIN Movies m ON m.MovieId = s.MovieId
                  INNER JOIN Rooms r ON r.RoomId = s.RoomId
-                 WHERE s.Status = 'OpenForSale' AND r.IsActive = 1) AS OpenShowtimesCount,
+                 WHERE s.Status = 'OpenForSale' AND m.Status != 'Ended' AND r.IsActive = 1) AS OpenShowtimesCount,
                 (SELECT COUNT(*)
                  FROM Tickets t
                  INNER JOIN Orders o ON o.OrderId = t.OrderId
@@ -234,6 +235,7 @@ public static class DashboardData
             INNER JOIN Movies m ON m.MovieId = s.MovieId
             INNER JOIN Rooms r ON r.RoomId = s.RoomId
             WHERE s.Status = 'OpenForSale'
+              AND m.Status != 'Ended'
               AND r.IsActive = 1
             ORDER BY s.StartTime ASC
             LIMIT 12;

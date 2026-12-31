@@ -147,6 +147,30 @@ public static class UserData
             ? "Số điện thoại phải từ 8 đến 20 ký tự và không chứa khoảng trắng."
             : null;
 
+    internal static string? ValidateEmail(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return null;
+        }
+
+        if (email.Length > 100 || email.Any(char.IsWhiteSpace))
+        {
+            return "Email không hợp lệ (tối đa 100 ký tự và không chứa khoảng trắng).";
+        }
+
+        if (!System.Net.Mail.MailAddress.TryCreate(email, out System.Net.Mail.MailAddress? addr)
+            || !string.Equals(addr.Address, email, StringComparison.OrdinalIgnoreCase)
+            || !addr.Host.Contains('.', StringComparison.Ordinal)
+            || addr.Host.StartsWith('.')
+            || addr.Host.EndsWith('.'))
+        {
+            return "Định dạng email không hợp lệ (ví dụ: ten@gmail.com).";
+        }
+
+        return null;
+    }
+
     public static UserSaveResult SaveUser(UserSaveInput input, int currentAdminUserId)
     {
         string cleanUsername = (input.Username ?? string.Empty).Trim();
@@ -183,6 +207,11 @@ public static class UserData
         if (cleanPhone is not null && ValidatePhone(cleanPhone) is string phoneErr)
         {
             return new UserSaveResult(false, 0, phoneErr);
+        }
+
+        if (ValidateEmail(cleanEmail) is string emailErr)
+        {
+            return new UserSaveResult(false, 0, emailErr);
         }
 
         if (!input.UserId.HasValue)

@@ -1,4 +1,5 @@
-﻿using System.Runtime.InteropServices;
+﻿using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using CinemaManageProject.Data;
@@ -35,6 +36,11 @@ public partial class App : Application
 
         if (profile is not null)
         {
+            DateOnly? dob = !string.IsNullOrWhiteSpace(profile.DateOfBirthSql)
+                && DateOnly.TryParseExact(profile.DateOfBirthSql, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateOnly parsedDob)
+                ? parsedDob
+                : null;
+
             CurrentUser.CustomerProfile = new Customer
             {
                 CustomerId = profile.CustomerId,
@@ -42,6 +48,7 @@ public partial class App : Application
                 FullName = profile.FullName,
                 Phone = profile.Phone,
                 Email = profile.Email,
+                DateOfBirth = dob,
                 LoyaltyPoints = profile.LoyaltyPoints,
                 TotalSpent = profile.TotalSpent,
                 Tier = Enum.TryParse(profile.Tier, true, out CustomerTier tier) ? tier : CustomerTier.Member
@@ -54,8 +61,57 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (TryHandleCliCommands(e.Args, out int exitCode))
+        {
+            Shutdown(exitCode);
+            return;
+        }
+
+        DatabaseHelper.EnsureDatabaseExists();
         ThemeHelper.InitializeSavedTheme();
         ShowLoginWindow();
+    }
+
+    private static bool TryHandleCliCommands(string[] args, out int exitCode)
+    {
+        exitCode = 0;
+        if (!args.Any(a => string.Equals(a, "--rebuild-db", StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        try
+        {
+            bool schemaOnly = args.Any(a => string.Equals(a, "--schema-only", StringComparison.OrdinalIgnoreCase));
+            string dbDir = Path.Combine(AppContext.BaseDirectory, "Database");
+
+            string targetDb = ReadArgValue(args, "--db-path") ?? DatabaseHelper.DatabaseFilePath;
+            string schemaPath = ReadArgValue(args, "--schema") ?? Path.Combine(dbDir, "CinemaManageDB.sql");
+            string? seedPath = schemaOnly ? null : ReadArgValue(args, "--seed") ?? Path.Combine(dbDir, "SeedData.sql");
+
+            DatabaseHelper.RebuildDatabase(targetDb, schemaPath, seedPath);
+            return true;
+        }
+        catch
+        {
+            exitCode = 1;
+            return true;
+        }
+    }
+
+    private static string? ReadArgValue(string[] args, string prefix)
+    {
+        string key = prefix + "=";
+        foreach (string arg in args)
+        {
+            if (arg.StartsWith(key, StringComparison.OrdinalIgnoreCase))
+            {
+                string value = arg[key.Length..].Trim().Trim('"');
+                return string.IsNullOrWhiteSpace(value) ? null : value;
+            }
+        }
+
+        return null;
     }
 
     public void ShowLoginWindow()
@@ -77,39 +133,48 @@ public partial class App : Application
     public void CompleteLogin()
     {
         _isSwitching = true;
-
-        var main = new Views.MainWindow();
-        main.Closed += (_, _) =>
+        try
         {
-            if (!_isSwitching)
+            var main = new Views.MainWindow();
+            main.Closed += (_, _) =>
             {
-                Shutdown();
-            }
-        };
+                if (!_isSwitching)
+                {
+                    Shutdown();
+                }
+            };
 
-        _mainWindow = main;
-        MainWindow = main;
-        main.Show();
+            _mainWindow = main;
+            MainWindow = main;
+            main.Show();
 
-        LoginWindow? oldLogin = _loginWindow;
-        _loginWindow = null;
-        oldLogin?.Close();
-
-        _isSwitching = false;
+            LoginWindow? oldLogin = _loginWindow;
+            _loginWindow = null;
+            oldLogin?.Close();
+        }
+        finally
+        {
+            _isSwitching = false;
+        }
     }
 
     public void Logout()
     {
         _isSwitching = true;
-        CurrentUser = null;
+        try
+        {
+            CurrentUser = null;
 
-        ShowLoginWindow();
+            ShowLoginWindow();
 
-        Views.MainWindow? oldMain = _mainWindow;
-        _mainWindow = null;
-        oldMain?.Close();
-
-        _isSwitching = false;
+            Views.MainWindow? oldMain = _mainWindow;
+            _mainWindow = null;
+            oldMain?.Close();
+        }
+        finally
+        {
+            _isSwitching = false;
+        }
     }
 
     /// <summary>

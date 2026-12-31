@@ -8,7 +8,7 @@ CINEVERSE CINEMA hỗ trợ trọn vòng đời vận hành rạp phim trên m�
 
 ![Màn hình bán vé tại quầy với dải poster phim, chọn suất và sơ đồ ghế](docs/screenshots/04-staff-pos.png)
 
-[Chức năng](#chức-năng) · [Cài đặt & Chạy ngay](#cài-đặt--chạy-ngay) · [Tài khoản mẫu](#tài-khoản-mẫu) · [Chạy thử](#chạy-thử) · [Cấu trúc dự án](#cấu-trúc-dự-án) · [Báo cáo kỹ thuật](REPORT.md)
+[Chức năng](#chức-năng) · [Cài đặt & Chạy ngay](#cài-đặt--chạy-ngay) · [Tài khoản mẫu](#tài-khoản-mẫu) · [Chạy thử](#chạy-thử) · [Cấu trúc dự án](#cấu-trúc-dự-án) · [Báo cáo kỹ thuật](REPORT.md) · [Hướng dẫn đóng góp](CONTRIBUTING.md)
 
 ---
 
@@ -44,7 +44,7 @@ dotnet test CinemaManageProject.slnx
 dotnet run --project CinemaManageProject\CinemaManageProject.csproj
 ```
 
-- Lệnh `dotnet test` chạy trọn bộ **116 ca kiểm thử tự động (`xUnit`)** trên 11 lớp kiểm thử (xác thực, đặt vé chống trùng ghế, hủy vé hoàn điểm tỷ lệ, check-in, CRUD phim/phòng/suất/người dùng, phân quyền, biểu đồ, xuất Excel, mã QR/in ấn, 5 giao diện và rollback giao dịch) bằng bản sao `cinema.db` tự khôi phục sạch trước mỗi test.
+- Lệnh `dotnet test` chạy trọn bộ **128 ca kiểm thử tự động (`xUnit`)** trên 11 lớp kiểm thử (xác thực, đặt vé chống trùng ghế, hủy vé hoàn điểm tỷ lệ, check-in, CRUD phim/phòng/suất/người dùng, phân quyền, kiểm tra dữ liệu đầu vào, tái tạo DB, biểu đồ, xuất Excel, mã QR/in ấn, 5 giao diện và rollback giao dịch) bằng bản sao `cinema.db` tự khôi phục sạch trước mỗi test.
 - **Đóng gói bản tải ngay (Windows Portable, không cần cài .NET 10):** chạy `.\scripts\publish-release.cmd` để tạo tệp `dist\CineverseCinema-win-x64-v1.0.0.zip` (hoặc tải trực tiếp từ mục **Releases** trên GitHub khi gắn tag `v*`).
 - Mở solution [CinemaManageProject.slnx](CinemaManageProject.slnx) trong Visual Studio hỗ trợ .NET 10 và nhấn **F5** nếu muốn chạy qua IDE.
 
@@ -85,33 +85,31 @@ Chi tiết từng tệp mã nguồn, 49 style Dark Theme **Warm Charcoal & Marqu
 | [CinemaManageProject/Helpers](CinemaManageProject/Helpers/) & [Models](CinemaManageProject/Models/) | Kết nối DB, băm mật khẩu `PBKDF2`, định dạng, nạp poster; 11 enum và 10 lớp thực thể |
 | [CinemaManageProject/Themes](CinemaManageProject/Themes/) & [Posters](CinemaManageProject/Posters/) | Hệ thống style tập trung `Controls.xaml` (`WPF-UI`) và 15 ảnh poster phim mẫu |
 | [CinemaManageProject/Database](CinemaManageProject/Database/) | Lược đồ 10 bảng `CinemaManageDB.sql`, dữ liệu mẫu `SeedData.sql` và tệp chạy `cinema.db` |
-| [CinemaManageProject.Tests](CinemaManageProject.Tests/) | Bộ 111 ca kiểm thử tự động `xUnit` trên 10 lớp kiểm thử |
+| [CinemaManageProject.Tests](CinemaManageProject.Tests/) | Bộ 123 ca kiểm thử tự động `xUnit` trên 10 lớp kiểm thử |
+| [scripts](scripts/) | Script dựng lại / làm mới `cinema.db` từ SQL nguồn không cần cài `sqlite3` |
 | [docs](docs/) | Sơ đồ luồng nghiệp vụ (`SO_DO_LUONG.md`/`.html`), sơ đồ Use Case, ERD và ảnh màn hình |
 
 ---
 
 ## Làm mới hoặc xóa dữ liệu mẫu
 
-Khi chạy ứng dụng, tệp [cinema.db](CinemaManageProject/Database/cinema.db) được sao chép sang thư mục thực thi `CinemaManageProject\bin\Debug\net10.0-windows\Database\cinema.db`.
+Khi chạy ứng dụng, tệp [cinema.db](CinemaManageProject/Database/cinema.db) được sao chép sang thư mục thực thi `CinemaManageProject\bin\Debug\net10.0-windows\Database\cinema.db`. Bạn có thể tái tạo trực tiếp từ [CinemaManageDB.sql](CinemaManageProject/Database/CinemaManageDB.sql) và [SeedData.sql](CinemaManageProject/Database/SeedData.sql) **mà không cần cài `sqlite3.exe`**:
 
 | Trường hợp | Thao tác |
 | :--- | :--- |
-| **Đưa dữ liệu thử nghiệm về trạng thái ban đầu** | Đóng ứng dụng, xóa bản sao runtime trong `bin\Debug\...\Database\cinema.db` rồi chạy lại `dotnet run` |
-| **Tạo CSDL trống chỉ có 10 bảng** | Đóng ứng dụng, xóa cả 2 tệp `cinema.db` rồi chạy `CinemaManageDB.sql` qua `sqlite3` |
-| **Nạp lại toàn bộ dữ liệu mẫu** | Chạy tiếp `SeedData.sql` vào tệp `cinema.db` trống vừa tạo |
+| **Đưa dữ liệu thử nghiệm về trạng thái ban đầu** | Đóng ứng dụng rồi chạy `.\scripts\rebuild-db.cmd -RuntimeOnly` |
+| **Dựng lại `cinema.db` kèm dữ liệu mẫu ngày hôm nay** | Đóng ứng dụng rồi chạy `.\scripts\rebuild-db.cmd` |
+| **Tạo CSDL trống chỉ có 10 bảng** | Đóng ứng dụng rồi chạy `.\scripts\rebuild-db.cmd -SchemaOnly` |
 
 ```powershell
-# 1. Làm mới nhanh dữ liệu demo ban đầu (đóng app trước)
-Remove-Item -Force CinemaManageProject\bin\Debug\net10.0-windows\Database\cinema.db
-dotnet run --project CinemaManageProject\CinemaManageProject.csproj
+# 1. Làm mới nhanh bản runtime trong bin/ (đóng app trước)
+.\scripts\rebuild-db.cmd -RuntimeOnly
 
-# 2. Tạo CSDL trống từ lược đồ (cần sqlite3 CLI)
-Remove-Item -Force CinemaManageProject\Database\cinema.db -ErrorAction SilentlyContinue
-Remove-Item -Force CinemaManageProject\bin\Debug\net10.0-windows\Database\cinema.db -ErrorAction SilentlyContinue
-Get-Content -Raw CinemaManageProject\Database\CinemaManageDB.sql | sqlite3 CinemaManageProject\Database\cinema.db
+# 2. Dựng lại cinema.db từ CinemaManageDB.sql + SeedData.sql (không cần sqlite3 CLI)
+.\scripts\rebuild-db.cmd
 
-# 3. (Tùy chọn) Nạp lại toàn bộ dữ liệu mẫu
-Get-Content -Raw CinemaManageProject\Database\SeedData.sql | sqlite3 CinemaManageProject\Database\cinema.db
+# 3. Tạo CSDL trống chỉ gồm 10 bảng lược đồ
+.\scripts\rebuild-db.cmd -SchemaOnly
 ```
 
 ---
@@ -123,4 +121,4 @@ Get-Content -Raw CinemaManageProject\Database\SeedData.sql | sqlite3 CinemaManag
 | **Không build được hoặc báo sai SDK / HĐH** | Kiểm tra máy đang dùng Windows 10/11 và đã cài **.NET 10 SDK** (`dotnet --version`). Ứng dụng dùng WPF (`net10.0-windows`), không chạy trên macOS/Linux. |
 | **Không xóa được `cinema.db` (file đang bị chiếm dụng)** | Đóng hoàn toàn cửa sổ CINEVERSE CINEMA (hoặc tiến trình `CinemaManageProject.exe` trong Task Manager) rồi xóa lại. |
 | **Muốn khôi phục lại ghế/vé/điểm sau khi thử nghiệm** | Chạy lệnh mục 1 ở phần *Làm mới hoặc xóa dữ liệu mẫu* ở trên — dữ liệu sẽ quay về đúng trạng thái gốc. |
-| **Báo không tìm thấy lệnh `sqlite3`** | Chỉ cần `sqlite3` CLI nếu muốn tự tạo DB trống; để chạy ứng dụng và chạy `dotnet test` thông thường **không cần cài `sqlite3`**. |
+| **Báo không tìm thấy lệnh `sqlite3` hoặc bị chặn PowerShell script** | Dùng `.\scripts\rebuild-db.cmd` (đã bọc sẵn `-ExecutionPolicy Bypass` và dùng trực tiếp `Microsoft.Data.Sqlite`), **không cần cài `sqlite3`**. |

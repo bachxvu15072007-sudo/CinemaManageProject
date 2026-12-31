@@ -174,7 +174,7 @@
                     <TextBlock Text="Email (tùy chọn)" Style="{StaticResource FieldLabelTextStyle}" />
                     <TextBox Style="{StaticResource ModernTextBoxStyle}" Height="36" Text="{Binding EditEmail, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12" />
 
-                    <TextBlock Text="Ngày sinh (yyyy-MM-dd, tùy chọn)" Style="{StaticResource FieldLabelTextStyle}" />
+                    <TextBlock Text="Ngày sinh (dd/MM/yyyy, tùy chọn)" Style="{StaticResource FieldLabelTextStyle}" />
                     <TextBox Style="{StaticResource ModernTextBoxStyle}" Height="36" Text="{Binding EditDateOfBirth, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,16" />
 
                     <Button Content="{Binding SaveButtonLabel}"

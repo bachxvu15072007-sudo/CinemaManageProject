@@ -117,7 +117,7 @@ public sealed partial class CustomerMyTicketsViewModel : ViewModelBase
             }
         }
 
-        PendingCountText = $"{_allTickets.Count(t => t.IsPending)} vé";
+        PendingCountText = $"{_allTickets.Count(t => t.CanCancel)} vé";
         CheckedInCountText = $"{_allTickets.Count(t => t.IsCheckedIn)} vé";
         OrdersCountText = $"{MyOrders.Count} hóa đơn";
         TierAndPointsText = _memberProfile is null
