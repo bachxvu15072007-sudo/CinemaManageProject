@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:helpers="clr-namespace:CinemaManageProject.Helpers"
+        xmlns:controls="clr-namespace:CinemaManageProject.Views.Controls"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
@@ -125,6 +126,12 @@
             <Border Grid.Row="1"
                     Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AmbientWashBrush}"
                     IsHitTestVisible="False" />
+
+            <!-- LỚP TRANG TRÍ 4 MÙA CÓ HOẠT ẢNH (NGUYÊN BẢN ĐỂ TRỐNG 100%) -->
+            <controls:SeasonalOverlayControl Grid.Row="1"
+                                             Panel.ZIndex="10"
+                                             IsHitTestVisible="False"
+                                             Opacity="0.62" />
 
             <!-- TOPBAR -->
             <Border Grid.Row="0"
