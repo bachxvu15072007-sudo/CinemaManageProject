@@ -89,7 +89,14 @@ public partial class App : Application
             string schemaPath = ReadArgValue(args, "--schema") ?? Path.Combine(dbDir, "CinemaManageDB.sql");
             string? seedPath = schemaOnly ? null : ReadArgValue(args, "--seed") ?? Path.Combine(dbDir, "SeedData.sql");
 
-            DatabaseHelper.RebuildDatabase(targetDb, schemaPath, seedPath);
+            if (File.Exists(schemaPath))
+            {
+                DatabaseHelper.RebuildDatabase(targetDb, schemaPath, seedPath);
+            }
+            else if (!DatabaseHelper.TryRebuildFromEmbeddedResources(targetDb, schemaOnly))
+            {
+                exitCode = 1;
+            }
             return true;
         }
         catch

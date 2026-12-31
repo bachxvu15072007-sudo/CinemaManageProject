@@ -45,8 +45,8 @@ dotnet test CinemaManageProject.slnx
 dotnet run --project CinemaManageProject\CinemaManageProject.csproj
 ```
 
-- Lệnh `dotnet test` chạy trọn bộ **137 ca kiểm thử tự động (`xUnit`)** trên 12 lớp kiểm thử (xác thực, đặt vé chống trùng ghế, hủy vé hoàn điểm tỷ lệ, check-in, đổi ghế/hủy vé tại quầy, hồ sơ & đổi mật khẩu, CRUD phim/phòng/suất/lưới tuần/người dùng, phân quyền, kiểm tra dữ liệu đầu vào, tái tạo DB, biểu đồ, xuất Excel, mã QR/in ấn, 5 giao diện và rollback giao dịch) bằng bản sao `cinema.db` tự khôi phục sạch trước mỗi test.
-- **Đóng gói bản tải ngay (Windows Portable, không cần cài .NET 10):** chạy `.\scripts\publish-release.cmd -Version 1.1.0` để tạo tệp `dist\CineverseCinema-win-x64-v1.1.0.zip` (hoặc tải trực tiếp từ mục **Releases** trên GitHub khi gắn tag `v*`).
+- Lệnh `dotnet test` chạy trọn bộ **140 ca kiểm thử tự động (`xUnit`)** trên 12 lớp kiểm thử (xác thực, đặt vé chống trùng ghế, hủy vé hoàn điểm tỷ lệ, check-in, đổi ghế/hủy vé tại quầy, hồ sơ & đổi mật khẩu, CRUD phim/phòng/suất/lưới tuần/người dùng, phân quyền, kiểm tra dữ liệu đầu vào, tái tạo DB từ tài nguyên nhúng, nạp poster nhúng, biểu đồ, xuất Excel, mã QR/in ấn, 5 giao diện và rollback giao dịch) bằng bản sao `cinema.db` tự khôi phục sạch trước mỗi test.
+- **Đóng gói bản tải ngay (Windows Portable, không cần cài .NET 10):** chạy `.\scripts\publish-release.cmd -Version 1.1.1` để tạo tệp `dist\CineverseCinema-win-x64-v1.1.1.zip` (hoặc tải trực tiếp từ mục **Releases** trên GitHub khi gắn tag `v*`). File `CinemaManageProject.exe` đã nhúng sẵn SQL & poster dự phòng và tự chuyển dữ liệu sang `%LocalAppData%\CineverseCinema\Database\cinema.db` nếu lỡ chạy lẻ trực tiếp trong file `.zip`.
 - Mở solution [CinemaManageProject.slnx](CinemaManageProject.slnx) trong Visual Studio hỗ trợ .NET 10 và nhấn **F5** nếu muốn chạy qua IDE.
 
 ---
@@ -86,7 +86,7 @@ Chi tiết từng tệp mã nguồn, 49 style Dark Theme **Warm Charcoal & Marqu
 | [CinemaManageProject/Helpers](CinemaManageProject/Helpers/) & [Models](CinemaManageProject/Models/) | Kết nối DB, băm mật khẩu `PBKDF2`, định dạng, nạp poster; 11 enum và 10 lớp thực thể |
 | [CinemaManageProject/Themes](CinemaManageProject/Themes/) & [Posters](CinemaManageProject/Posters/) | Hệ thống style tập trung `Controls.xaml` (`WPF-UI`) và 15 ảnh poster phim mẫu |
 | [CinemaManageProject/Database](CinemaManageProject/Database/) | Lược đồ 10 bảng `CinemaManageDB.sql`, dữ liệu mẫu `SeedData.sql` và tệp chạy `cinema.db` |
-| [CinemaManageProject.Tests](CinemaManageProject.Tests/) | Bộ 137 ca kiểm thử tự động `xUnit` trên 12 lớp kiểm thử |
+| [CinemaManageProject.Tests](CinemaManageProject.Tests/) | Bộ 140 ca kiểm thử tự động `xUnit` trên 12 lớp kiểm thử |
 | [scripts](scripts/) | Script dựng lại / làm mới `cinema.db` từ SQL nguồn không cần cài `sqlite3` |
 | [docs](docs/) | Sơ đồ luồng nghiệp vụ (`SO_DO_LUONG.md`/`.html`), sơ đồ Use Case, ERD và ảnh màn hình |
 

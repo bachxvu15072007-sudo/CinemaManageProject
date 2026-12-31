@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.IO;
+using System.Windows.Media;
 using CinemaManageProject.Data;
 using CinemaManageProject.Helpers;
 using CinemaManageProject.Models;
@@ -311,6 +313,69 @@ public sealed class Phase2OperationsTests
                 ThemeHelper.ApplyTheme(originalTheme, savePreference: false);
             }
         });
+    }
+
+    [Fact]
+    public void DatabaseHelper_EmbeddedResources_RebuildWorkingDatabaseWithoutExternalFiles()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"cineverse_embed_{Guid.NewGuid():N}");
+        string tempDb = Path.Combine(tempDir, "cinema.db");
+        try
+        {
+            bool ok = DatabaseHelper.TryRebuildFromEmbeddedResources(tempDb);
+            Assert.True(ok);
+            Assert.True(File.Exists(tempDb));
+
+            using var conn = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = tempDb, Pooling = false }.ToString());
+            conn.Open();
+            Assert.Equal(1, conn.ExecuteScalar<int>("SELECT COUNT(*) FROM Users WHERE Username = 'admin';"));
+            Assert.True(conn.ExecuteScalar<int>("SELECT COUNT(*) FROM Movies;") > 0);
+            Assert.True(conn.ExecuteScalar<int>("SELECT COUNT(*) FROM Showtimes;") > 0);
+            Assert.True(conn.ExecuteScalar<int>("SELECT COUNT(*) FROM Orders;") > 0);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void DatabaseHelper_ResolvePath_FallsBackToLocalAppDataWhenDatabaseMissingOrInsideZipTemp()
+    {
+        string fakeFallback = Path.Combine(Path.GetTempPath(), "cineverse_fallback", "cinema.db");
+
+        // 1. Giả lập Windows Explorer chạy trực tiếp .exe trong file .zip
+        string zipTempDir = Path.Combine(Path.GetTempPath(), "abc123_CineverseCinema-win-x64-v1.1.0.zip.123");
+        Assert.Equal(fakeFallback, DatabaseHelper.ResolveDatabaseFilePathForDirectory(zipTempDir, fakeFallback));
+
+        // 2. Thư mục trống không có Database\
+        string emptyDir = Path.Combine(Path.GetTempPath(), $"cineverse_empty_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(emptyDir);
+        try
+        {
+            Assert.Equal(fakeFallback, DatabaseHelper.ResolveDatabaseFilePathForDirectory(emptyDir, fakeFallback));
+        }
+        finally
+        {
+            Directory.Delete(emptyDir, recursive: true);
+        }
+
+        // 3. Thư mục chạy test đầy đủ có Database\cinema.db và ghi được -> giữ đường dẫn cục bộ
+        string expectedLocal = Path.Combine(Path.GetFullPath(AppContext.BaseDirectory), "Database", "cinema.db");
+        Assert.Equal(expectedLocal, DatabaseHelper.ResolveDatabaseFilePathForDirectory(AppContext.BaseDirectory, fakeFallback));
+    }
+
+    [Fact]
+    public void PosterHelper_TryLoadEmbeddedPoster_LoadsBundledMoviePoster()
+    {
+        ImageSource? image = null;
+        RunOnStaThread(() => image = PosterHelper.TryLoadEmbeddedPoster("Posters/mai.jpg"));
+        Assert.NotNull(image);
+        Assert.True(image!.IsFrozen);
     }
 
     private static void RunOnStaThread(Action action)

@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Product>CINEVERSE CINEMA</Product>
     <AssemblyTitle>CINEVERSE CINEMA</AssemblyTitle>
     <Description>Phần mềm quản lý rạp chiếu phim và đặt vé trên Windows (WPF .NET 10 + SQLite)</Description>
@@ -22,18 +22,21 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Remove="Database\CinemaManageDB.sql" />
+    <None Remove="Database\SeedData.sql" />
+    <None Remove="Posters\*" />
     <None Update="Database\cinema.db">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Update="Database\CinemaManageDB.sql">
+    <EmbeddedResource Include="Database\CinemaManageDB.sql">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Database\SeedData.sql">
+    </EmbeddedResource>
+    <EmbeddedResource Include="Database\SeedData.sql">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Posters\*">
+    </EmbeddedResource>
+    <EmbeddedResource Include="Posters\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
+    </EmbeddedResource>
   </ItemGroup>
 
 </Project>

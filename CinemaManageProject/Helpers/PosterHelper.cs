@@ -1,4 +1,5 @@
 using System.IO;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -49,7 +50,7 @@ public static class PosterHelper
     }
 
     /// <summary>
-    /// Nạp ảnh poster an toàn từ đường dẫn đã lưu; trả về null nếu trống, thiếu file hoặc lỗi đọc ảnh.
+    /// Nạp ảnh poster an toàn từ đường dẫn đã lưu trên đĩa; tự dự phòng bằng tài nguyên nhúng trong .exe khi chạy lẻ ngoài thư mục giải nén.
     /// </summary>
     public static ImageSource? TryLoadPoster(string? storedPath)
     {
@@ -61,7 +62,61 @@ public static class PosterHelper
         try
         {
             string fullPath = ResolvePosterFullPath(storedPath);
-            return File.Exists(fullPath) ? LoadPosterBitmap(fullPath) : null;
+            if (File.Exists(fullPath))
+            {
+                return LoadPosterBitmap(fullPath);
+            }
+        }
+        catch
+        {
+            // Bỏ qua lỗi đọc tệp trên đĩa và thử nạp từ tài nguyên nhúng.
+        }
+
+        return TryLoadEmbeddedPoster(storedPath);
+    }
+
+    public static ImageSource? TryLoadEmbeddedPoster(string storedPath)
+    {
+        if (string.IsNullOrWhiteSpace(storedPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            string fileName = Path.GetFileName(storedPath);
+            if (string.IsNullOrWhiteSpace(fileName))
+            {
+                return null;
+            }
+
+            Assembly asm = typeof(PosterHelper).Assembly;
+            string suffix = $".Posters.{fileName}";
+            string? resourceName = asm.GetManifestResourceNames()
+                .FirstOrDefault(n => n.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+
+            if (resourceName is null)
+            {
+                return null;
+            }
+
+            using Stream? stream = asm.GetManifestResourceStream(resourceName);
+            if (stream is null)
+            {
+                return null;
+            }
+
+            using var ms = new MemoryStream();
+            stream.CopyTo(ms);
+            ms.Position = 0;
+
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.StreamSource = ms;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
         }
         catch
         {
