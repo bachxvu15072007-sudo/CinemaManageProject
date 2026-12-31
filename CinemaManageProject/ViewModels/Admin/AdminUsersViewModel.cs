@@ -427,8 +427,8 @@ public sealed partial class AdminUsersViewModel : ViewModelBase
     private void UpdateKpis()
     {
         int total = _allUsers.Count;
-        int staff = _allUsers.Count(u => u.Role == "Staff");
-        int customer = _allUsers.Count(u => u.Role == "Customer");
+        int staff = _allUsers.Count(u => u.Role == nameof(UserRole.Staff));
+        int customer = _allUsers.Count(u => u.Role == nameof(UserRole.Customer));
         int locked = _allUsers.Count(u => !u.IsActive);
 
         TotalUsersCountText = $"{total} tài khoản";

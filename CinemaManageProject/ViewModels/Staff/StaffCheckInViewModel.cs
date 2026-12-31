@@ -77,7 +77,7 @@ public sealed partial class StaffCheckInViewModel : ViewModelBase
         _allTickets.AddRange(CheckInData.LoadAllTicketsForCheckIn());
 
         string todayPrefix = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        int pendingCount = _allTickets.Count(t => t.IsPending);
+        int pendingCount = _allTickets.Count(t => t.CanCheckIn);
         int checkedInTotal = _allTickets.Count(t => t.IsCheckedIn);
         int checkedInToday = _allTickets.Count(t =>
             t.IsCheckedIn && !string.IsNullOrWhiteSpace(t.CheckedInAtSql) && t.CheckedInAtSql.StartsWith(todayPrefix, StringComparison.Ordinal));

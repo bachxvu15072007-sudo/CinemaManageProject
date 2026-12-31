@@ -12,10 +12,30 @@ namespace CinemaManageProject.Helpers;
 /// </summary>
 public static class PosterHelper
 {
+    private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg", ".jpeg", ".png", ".webp", ".bmp"
+    };
+
+    private static string UserDataRoot =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CineverseCinema");
+
     public static string ResolvePosterFullPath(string storedPath)
-        => Path.IsPathRooted(storedPath)
-            ? storedPath
-            : Path.Combine(AppContext.BaseDirectory, storedPath);
+    {
+        if (Path.IsPathRooted(storedPath))
+        {
+            return storedPath;
+        }
+
+        string appPath = Path.Combine(AppContext.BaseDirectory, storedPath);
+        if (File.Exists(appPath))
+        {
+            return appPath;
+        }
+
+        string userPath = Path.Combine(UserDataRoot, storedPath);
+        return File.Exists(userPath) ? userPath : appPath;
+    }
 
     public static ImageSource LoadPosterBitmap(string fullPath)
     {
@@ -51,12 +71,30 @@ public static class PosterHelper
 
     public static string SavePosterFile(string sourcePath)
     {
+        string ext = Path.GetExtension(sourcePath);
+        if (string.IsNullOrWhiteSpace(ext) || !AllowedExtensions.Contains(ext))
+        {
+            throw new InvalidOperationException("Chỉ hỗ trợ ảnh poster định dạng JPG, PNG, WEBP hoặc BMP.");
+        }
+
         string postersDir = Path.Combine(AppContext.BaseDirectory, "Posters");
         Directory.CreateDirectory(postersDir);
 
-        string fileName = $"poster_{DateTime.Now:yyyyMMdd_HHmmss_fff}{Path.GetExtension(sourcePath)}";
+        string fileName = $"poster_{DateTime.Now:yyyyMMdd_HHmmss_fff}{ext.ToLowerInvariant()}";
         string destPath = Path.Combine(postersDir, fileName);
         File.Copy(sourcePath, destPath, overwrite: true);
+
+        // Sao lưu thêm tại LocalAppData để không mất ảnh khi dọn thư mục bin/ (dotnet clean) hoặc đổi cấu hình Debug/Release.
+        try
+        {
+            string userPostersDir = Path.Combine(UserDataRoot, "Posters");
+            Directory.CreateDirectory(userPostersDir);
+            File.Copy(sourcePath, Path.Combine(userPostersDir, fileName), overwrite: true);
+        }
+        catch
+        {
+            // Bỏ qua nếu môi trường bị hạn chế quyền ghi LocalAppData; bản runtime đã lưu thành công.
+        }
 
         return Path.Combine("Posters", fileName);
     }

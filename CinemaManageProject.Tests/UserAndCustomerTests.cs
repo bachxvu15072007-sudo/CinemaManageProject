@@ -190,4 +190,85 @@ public sealed class UserAndCustomerTests
         Assert.NotEmpty(history);
         Assert.All(history, o => Assert.False(string.IsNullOrWhiteSpace(o.MoviesSummary)));
     }
+
+    [Theory]
+    [InlineData("khong-co-acong")]
+    [InlineData("user@localhost")]
+    [InlineData("bad email@gmail.com")]
+    [InlineData("user@.vn")]
+    public void InvalidEmailFormat_IsRejectedAcrossAuthUserAndCustomer(string badEmail)
+    {
+        AuthResult reg = AuthData.RegisterCustomer("Khách Email Sai", "0988111222", "bad_email_user", badEmail, "Pass@123");
+        Assert.False(reg.Succeeded);
+
+        UserSaveResult userSave = UserData.SaveUser(
+            new UserSaveInput(null, "staff_bad_email", "Pass@123", "Nhân viên Email Sai", badEmail, "0988111223", "Staff", true, null),
+            currentAdminUserId: 1);
+        Assert.False(userSave.Succeeded);
+
+        CounterCustomerSaveResult custSave = CustomerData.SaveCounterCustomer(
+            new CounterCustomerSaveInput(null, "Hội viên Email Sai", "0988111224", badEmail, null));
+        Assert.False(custSave.Succeeded);
+    }
+
+    [Fact]
+    public void RegisterCustomer_ExistingCounterCustomerPhone_ReturnsCounterGuidanceMessage()
+    {
+        CounterCustomerSaveResult walkIn = CustomerData.SaveCounterCustomer(
+            new CounterCustomerSaveInput(null, "Khách Mở Quầy", "0988666555", "quay.only@gmail.com", null));
+        Assert.True(walkIn.Succeeded);
+
+        AuthResult reg = AuthData.RegisterCustomer("Khách Mở Quầy", "0988666555", "claim_walkin", "quay.only@gmail.com", "Pass@123");
+        Assert.False(reg.Succeeded);
+        Assert.Contains("quầy", reg.ErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void AuthenticateAndRefreshProfile_PreservesCustomerDateOfBirth()
+    {
+        AuthResult auth = AuthData.Authenticate("khach1", "Khach@123");
+        Assert.True(auth.Succeeded);
+        Assert.Equal(new DateOnly(2002, 5, 14), auth.User!.CustomerProfile!.DateOfBirth);
+
+        Models.User? prev = App.CurrentUser;
+        try
+        {
+            App.CurrentUser = auth.User;
+            App.RefreshCurrentMemberProfile();
+            Assert.Equal(new DateOnly(2002, 5, 14), App.CurrentUser.CustomerProfile!.DateOfBirth);
+        }
+        finally
+        {
+            App.CurrentUser = prev;
+        }
+    }
+
+    [Fact]
+    public void StaffCustomersViewModel_AcceptsVietnameseDobAndClearsFormWhenFilterEmpty()
+    {
+        var vm = new ViewModels.Staff.StaffCustomersViewModel();
+        Assert.NotNull(vm.SelectedCustomer);
+        Assert.Contains("/", vm.EditDateOfBirth);
+
+        // Lọc không ra kết quả phải xóa sạch form, không giữ dữ liệu khách cũ
+        vm.SearchKeyword = "khong-ton-tai-xyz-999";
+        Assert.Empty(vm.FilteredCustomers);
+        Assert.Null(vm.SelectedCustomer);
+        Assert.Equal(string.Empty, vm.EditFullName);
+        Assert.Equal(string.Empty, vm.EditPhone);
+
+        // Tạo hội viên mới với ngày sinh dd/MM/yyyy
+        vm.SearchKeyword = string.Empty;
+        vm.StartNewCustomer();
+        vm.EditFullName = "Trần Ngày Sinh Việt";
+        vm.EditPhone = "0988333444";
+        vm.EditEmail = "dob.vn@gmail.com";
+        vm.EditDateOfBirth = "15/08/2001";
+        vm.SaveCustomer();
+
+        Assert.False(vm.HasError, vm.ErrorMessage);
+        Assert.True(vm.HasSuccess);
+        StaffCustomerRow saved = CustomerData.LoadAllCustomers().Single(c => c.Phone == "0988333444");
+        Assert.Equal("2001-08-15", saved.DateOfBirthSql);
+    }
 }

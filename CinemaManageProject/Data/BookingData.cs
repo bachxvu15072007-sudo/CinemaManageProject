@@ -61,6 +61,7 @@ public sealed record BookingCustomerSummary
     public string FullName { get; init; } = string.Empty;
     public string Phone { get; init; } = string.Empty;
     public string? Email { get; init; }
+    public string? DateOfBirthSql { get; init; }
     public int LoyaltyPoints { get; init; }
     public decimal TotalSpent { get; init; }
     public string Tier { get; init; } = nameof(CustomerTier.Member);
@@ -210,7 +211,7 @@ public static class BookingData
     public const int MaxSeatsPerOrder = 10;
 
     private const string CustomerSelectSql = """
-        SELECT CustomerId, UserId, FullName, Phone, Email, LoyaltyPoints, TotalSpent, Tier
+        SELECT CustomerId, UserId, FullName, Phone, Email, DateOfBirth AS DateOfBirthSql, LoyaltyPoints, TotalSpent, Tier
         FROM Customers
         """;
 
@@ -229,6 +230,7 @@ public static class BookingData
         public decimal BaseTicketPrice { get; init; }
         public decimal RoomSurcharge { get; init; }
         public string Status { get; init; } = string.Empty;
+        public string MovieStatus { get; init; } = string.Empty;
         public bool RoomIsActive { get; init; }
     }
 
@@ -301,6 +303,7 @@ public static class BookingData
             INNER JOIN Movies m ON m.MovieId = s.MovieId
             INNER JOIN Rooms r ON r.RoomId = s.RoomId
             WHERE s.Status = 'OpenForSale'
+              AND m.Status != 'Ended'
               AND r.IsActive = 1
               AND (@mid IS NULL OR s.MovieId = @mid)
             ORDER BY s.StartTime ASC, r.RoomId ASC;
@@ -470,8 +473,9 @@ public static class BookingData
             ShowtimeTxRow? showtime = conn.QueryFirstOrDefault<ShowtimeTxRow>(
                 """
                 SELECT s.ShowtimeId, s.RoomId, s.BaseTicketPrice, r.BasePriceSurcharge AS RoomSurcharge,
-                       s.Status, r.IsActive AS RoomIsActive
+                       s.Status, m.Status AS MovieStatus, r.IsActive AS RoomIsActive
                 FROM Showtimes s
+                INNER JOIN Movies m ON m.MovieId = s.MovieId
                 INNER JOIN Rooms r ON r.RoomId = s.RoomId
                 WHERE s.ShowtimeId = @sid
                 LIMIT 1;
@@ -482,6 +486,11 @@ public static class BookingData
             if (showtime is null)
             {
                 return Fail("Không tìm thấy suất chiếu đã chọn.");
+            }
+
+            if (showtime.MovieStatus == nameof(MovieStatus.Ended))
+            {
+                return Fail("Phim của suất chiếu này đã ngừng chiếu, không thể đặt vé.");
             }
 
             if (showtime.Status != nameof(ShowtimeStatus.OpenForSale) || !showtime.RoomIsActive)

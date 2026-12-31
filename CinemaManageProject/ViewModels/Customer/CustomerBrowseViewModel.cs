@@ -54,7 +54,7 @@ public sealed partial class BrowseMovieCardItem : ViewModelBase
     public ImageSource? PosterImage { get; }
 
     public bool HasPoster => PosterImage is not null;
-    public bool IsNowShowing => Status == "NowShowing";
+    public bool IsNowShowing => Status == nameof(MovieStatus.NowShowing);
     public string StatusDisplay => FormatHelper.FormatStatusLabel(Status);
     public string MetaLine => $"{DurationMinutes} phút • {Language} • {AgeRating}";
     public string ShowtimeBadgeText => OpenShowtimesCount > 0 ? $"{OpenShowtimesCount} suất mở bán" : "Chưa mở bán";
@@ -325,7 +325,10 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
             return;
         }
 
-        if (!int.TryParse((PointsToUseText ?? string.Empty).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int pointsToUse) || pointsToUse < 0)
+        int pointsToUse = 0;
+        string rawPoints = (PointsToUseText ?? string.Empty).Trim();
+        if (!string.IsNullOrEmpty(rawPoints)
+            && (!int.TryParse(rawPoints, NumberStyles.Integer, CultureInfo.InvariantCulture, out pointsToUse) || pointsToUse < 0))
         {
             ErrorMessage = "Số điểm đổi thưởng phải là số nguyên không âm.";
             return;
