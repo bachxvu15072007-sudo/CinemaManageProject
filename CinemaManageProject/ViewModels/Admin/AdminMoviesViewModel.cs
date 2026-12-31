@@ -267,6 +267,29 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
             return;
         }
 
+        if (_editingMovieId.HasValue)
+        {
+            AdminMovieRow? existing = _allMovies.FirstOrDefault(m => m.MovieId == _editingMovieId.Value);
+            bool switchingToEnded = existing is not null
+                && existing.Status != nameof(MovieStatus.Ended)
+                && input!.Status == nameof(MovieStatus.Ended);
+            bool changingDuration = existing is not null
+                && existing.DurationMinutes != input!.DurationMinutes;
+
+            if (switchingToEnded || changingDuration)
+            {
+                int activeShowtimes = MovieData.CountActiveShowtimesForMovie(_editingMovieId.Value);
+                if (activeShowtimes > 0)
+                {
+                    CleanupCopiedPoster(copiedPosterPath);
+                    ErrorMessage = switchingToEnded
+                        ? $"Phim đang có {activeShowtimes} suất chiếu mở bán/đã lên lịch. Hãy hủy hoặc hoàn tất các suất đó trước khi chuyển sang Ngừng chiếu."
+                        : $"Phim đang có {activeShowtimes} suất chiếu mở bán/đã lên lịch nên không thể đổi thời lượng (tránh lệch giờ kết thúc suất chiếu).";
+                    return;
+                }
+            }
+        }
+
         try
         {
             bool wasEdit = _editingMovieId.HasValue;
@@ -284,18 +307,24 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            if (!string.IsNullOrWhiteSpace(copiedPosterPath))
-            {
-                try
-                {
-                    string fullCopied = PosterHelper.ResolvePosterFullPath(copiedPosterPath);
-                    if (File.Exists(fullCopied)) File.Delete(fullCopied);
-                }
-                catch { }
-            }
-
+            CleanupCopiedPoster(copiedPosterPath);
             ErrorMessage = $"Không thể lưu thông tin phim: {ex.Message}";
         }
+    }
+
+    private static void CleanupCopiedPoster(string? copiedPosterPath)
+    {
+        if (string.IsNullOrWhiteSpace(copiedPosterPath))
+        {
+            return;
+        }
+
+        try
+        {
+            string fullCopied = PosterHelper.ResolvePosterFullPath(copiedPosterPath);
+            if (File.Exists(fullCopied)) File.Delete(fullCopied);
+        }
+        catch { }
     }
 
     public bool CanDeleteSelectedMovie(out string movieTitle)
@@ -483,7 +512,7 @@ public sealed partial class AdminMoviesViewModel : ViewModelBase
                 copiedPosterPath = PosterHelper.SavePosterFile(_pendingPosterSourcePath);
                 posterPath = copiedPosterPath;
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
             {
                 ErrorMessage = $"Không thể sao chép file ảnh poster: {ex.Message}";
                 return false;

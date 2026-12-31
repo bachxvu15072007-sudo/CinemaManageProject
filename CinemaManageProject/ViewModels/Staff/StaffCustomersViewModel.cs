@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CinemaManageProject.Data;
+using CinemaManageProject.Helpers;
 using CinemaManageProject.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -10,6 +12,8 @@ namespace CinemaManageProject.ViewModels.Staff;
 /// </summary>
 public sealed partial class StaffCustomersViewModel : ViewModelBase
 {
+    private static readonly string[] DobFormats = ["dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd"];
+
     private readonly List<StaffCustomerRow> _allCustomers = [];
     private bool _isCreatingNew;
     private bool _suppressSelectionSideEffects;
@@ -98,10 +102,7 @@ public sealed partial class StaffCustomersViewModel : ViewModelBase
         ClearMessages();
         _isCreatingNew = true;
         SelectedCustomer = null;
-        EditFullName = string.Empty;
-        EditPhone = string.Empty;
-        EditEmail = string.Empty;
-        EditDateOfBirth = string.Empty;
+        ClearFormFields();
         OrderHistory.Clear();
 
         OnPropertyChanged(nameof(IsEditingExisting));
@@ -115,12 +116,26 @@ public sealed partial class StaffCustomersViewModel : ViewModelBase
         ClearMessages();
         int? editingId = IsEditingExisting ? SelectedCustomer!.CustomerId : null;
 
+        string? dobSql = null;
+        string rawDob = (EditDateOfBirth ?? string.Empty).Trim();
+        if (!string.IsNullOrEmpty(rawDob))
+        {
+            if (!DateTime.TryParseExact(rawDob, DobFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDob)
+                || parsedDob.Date > DateTime.Today)
+            {
+                ErrorMessage = "Ngày sinh không hợp lệ (hãy nhập dạng dd/MM/yyyy hoặc yyyy-MM-dd và không vượt quá ngày hiện tại).";
+                return;
+            }
+
+            dobSql = parsedDob.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+
         CounterCustomerSaveResult result = CustomerData.SaveCounterCustomer(new CounterCustomerSaveInput(
             editingId,
             EditFullName,
             EditPhone,
             EditEmail,
-            EditDateOfBirth));
+            dobSql));
 
         if (!result.Succeeded)
         {
@@ -196,6 +211,7 @@ public sealed partial class StaffCustomersViewModel : ViewModelBase
         }
         else
         {
+            ClearFormFields();
             OrderHistory.Clear();
             OnPropertyChanged(nameof(HasNoOrderHistory));
         }
@@ -205,12 +221,22 @@ public sealed partial class StaffCustomersViewModel : ViewModelBase
         OnPropertyChanged(nameof(SaveButtonLabel));
     }
 
+    private void ClearFormFields()
+    {
+        EditFullName = string.Empty;
+        EditPhone = string.Empty;
+        EditEmail = string.Empty;
+        EditDateOfBirth = string.Empty;
+    }
+
     private void PopulateForm(StaffCustomerRow row)
     {
         EditFullName = row.FullName;
         EditPhone = row.Phone;
         EditEmail = row.Email;
-        EditDateOfBirth = row.DateOfBirthSql ?? string.Empty;
+        EditDateOfBirth = string.IsNullOrWhiteSpace(row.DateOfBirthSql)
+            ? string.Empty
+            : FormatHelper.FormatSqlDateTime(row.DateOfBirthSql, "dd/MM/yyyy");
     }
 
     private void LoadHistory(int customerId)
