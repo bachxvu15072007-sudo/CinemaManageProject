@@ -1,0 +1,106 @@
+<Window x:Class="CinemaManageProject.Views.PrintPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:helpers="clr-namespace:CinemaManageProject.Helpers"
+        Style="{StaticResource CinemaWindowStyle}"
+        Title="Xem trước bản in — CINEVERSE CINEMA"
+        Width="860"
+        Height="760"
+        MinWidth="640"
+        MinHeight="520"
+        WindowStartupLocation="CenterOwner">
+
+    <Grid Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgBaseBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- THANH CÔNG CỤ IN & XUẤT PDF -->
+        <Border Grid.Row="0"
+                Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgDeepBrush}"
+                BorderBrush="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="20,12">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <TextBlock x:Name="PreviewTitleText"
+                               Text="Xem trước bản in"
+                               FontSize="15"
+                               FontWeight="Medium"
+                               Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
+                    <TextBlock x:Name="PreviewSubtitleText"
+                               Text="Kiểm tra nội dung trước khi in ra giấy hoặc lưu tệp PDF"
+                               Style="{StaticResource MutedCaptionTextStyle}"
+                               Margin="0,2,0,0" />
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource PrimaryButtonStyle}"
+                            Height="34"
+                            MinHeight="34"
+                            Padding="14,0"
+                            Margin="0,0,8,0"
+                            Click="OnPrintClick">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="Print24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="In ngay" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource SecondaryButtonStyle}"
+                            Height="34"
+                            MinHeight="34"
+                            Padding="14,0"
+                            Margin="0,0,8,0"
+                            Click="OnExportPdfClick">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="DocumentPdf24" FontSize="15" Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Xuất PDF" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Content="Đóng"
+                            Style="{StaticResource GhostButtonStyle}"
+                            Height="34"
+                            MinHeight="34"
+                            Padding="12,0"
+                            Click="OnCloseClick" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- BANNER PHẢN HỒI -->
+        <StackPanel Grid.Row="1" Margin="20,12,20,0">
+            <Border x:Name="ErrorBanner"
+                    Visibility="Collapsed"
+                    Style="{StaticResource ErrorBannerBorderStyle}"
+                    Margin="0">
+                <TextBlock x:Name="ErrorBannerText" Foreground="#F5B4B6" FontSize="12" TextWrapping="Wrap" />
+            </Border>
+            <Border x:Name="SuccessBanner"
+                    Visibility="Collapsed"
+                    Style="{StaticResource SuccessBannerBorderStyle}"
+                    Margin="0">
+                <TextBlock x:Name="SuccessBannerText" Foreground="#4CC38A" FontSize="12" TextWrapping="Wrap" />
+            </Border>
+        </StackPanel>
+
+        <!-- TRANG XEM TRƯỚC -->
+        <Border Grid.Row="2"
+                Margin="20"
+                Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgCardBrush}"
+                BorderBrush="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderStrongBrush}"
+                BorderThickness="1"
+                CornerRadius="12"
+                Padding="12">
+            <FlowDocumentScrollViewer x:Name="DocumentViewer"
+                                      Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}"
+                                      IsToolBarVisible="False"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Auto" />
+        </Border>
+    </Grid>
+</Window>

@@ -171,14 +171,29 @@
                     </TextBlock>
 
                     <StackPanel Visibility="{Binding HasSelectedTicket, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
-                        <TextBlock Text="Mã vé soát tại cổng" Style="{StaticResource MutedCaptionTextStyle}" />
+                        <!-- MÃ QR SOÁT VÉ ĐIỆN TỬ -->
+                        <Border Visibility="{Binding HasSelectedTicketQr, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
+                                Background="#FFFFFF"
+                                BorderBrush="#24EFE9DE"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="8"
+                                Width="128"
+                                Height="128"
+                                HorizontalAlignment="Center"
+                                Margin="0,0,0,10">
+                            <Image Source="{Binding SelectedTicketQrImage}" Stretch="Uniform" />
+                        </Border>
+
+                        <TextBlock Text="Mã vé soát tại cổng" Style="{StaticResource MutedCaptionTextStyle}" HorizontalAlignment="Center" />
                         <TextBlock Text="{Binding SelectedTicket.TicketCode}"
                                    FontFamily="Segoe UI Variable Display, Segoe UI"
-                                   FontSize="22"
+                                   FontSize="20"
                                    FontWeight="Medium"
                                    Foreground="#E5A93C"
                                    Typography.NumeralAlignment="Tabular"
-                                   Margin="0,4,0,12" />
+                                   HorizontalAlignment="Center"
+                                   Margin="0,2,0,12" />
 
                         <TextBlock Text="{Binding SelectedTicket.MovieTitle}" FontSize="15" FontWeight="Medium" Foreground="#EFE9DE" TextWrapping="Wrap" Margin="0,0,0,4" />
                         <TextBlock FontSize="12" Foreground="#AAA398" Typography.NumeralAlignment="Tabular" Margin="0,0,0,4">
@@ -212,10 +227,19 @@
                                 <Run Text="{Binding SelectedTicket.PaymentDisplay, Mode=OneWay}" />
                             </TextBlock>
                         </DockPanel>
-                        <DockPanel Margin="0,0,0,16">
+                        <DockPanel Margin="0,0,0,14">
                             <TextBlock DockPanel.Dock="Left" Text="Soát vé lúc" Style="{StaticResource MutedCaptionTextStyle}" />
                             <TextBlock DockPanel.Dock="Right" Text="{Binding SelectedTicket.CheckedInAtDisplay}" FontSize="12" Foreground="#AAA398" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right" />
                         </DockPanel>
+
+                        <Button Style="{StaticResource PrimaryButtonStyle}"
+                                Margin="0,0,0,8"
+                                Click="OnPrintTicketClick">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="Print24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Xem trước &amp; In / PDF vé" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
 
                         <Button Content="Hủy vé này"
                                 Style="{StaticResource DangerButtonStyle}"

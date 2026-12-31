@@ -31,7 +31,26 @@
                 BorderBrush="#59E5A93C"
                 Margin="0,0,0,16">
             <StackPanel>
-                <TextBlock Text="Hóa đơn vừa phát hành" FontSize="12" FontWeight="Medium" Foreground="#E5A93C" />
+                <DockPanel LastChildFill="False">
+                    <TextBlock DockPanel.Dock="Left"
+                               Text="Hóa đơn vừa phát hành"
+                               FontSize="12"
+                               FontWeight="Medium"
+                               Foreground="#E5A93C"
+                               VerticalAlignment="Center" />
+                    <Button DockPanel.Dock="Right"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Height="30"
+                            MinHeight="30"
+                            Padding="12,0"
+                            Visibility="{Binding CanPrintLastReceipt, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
+                            Click="OnPrintLastReceiptClick">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="Print24" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Xem trước &amp; In vé / PDF" FontSize="12" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </DockPanel>
                 <Control Style="{StaticResource TicketStubDividerStyle}" Margin="0,8" />
                 <TextBlock Text="{Binding LastReceiptSummary}" FontSize="13" Foreground="#EFE9DE" Typography.NumeralAlignment="Tabular" TextWrapping="Wrap" />
             </StackPanel>

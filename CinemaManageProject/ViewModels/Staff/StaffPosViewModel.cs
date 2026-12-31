@@ -102,6 +102,10 @@ public sealed partial class StaffPosViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(HasLastReceipt))]
     private string? _lastReceiptSummary;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPrintLastReceipt))]
+    private PrintableReceiptData? _lastReceiptData;
+
     public StaffPosViewModel()
     {
         PaymentOptions =
@@ -175,6 +179,7 @@ public sealed partial class StaffPosViewModel : ViewModelBase
         : FormatHelper.FormatVnd(ChangeAmount);
 
     public bool HasLastReceipt => !string.IsNullOrWhiteSpace(LastReceiptSummary);
+    public bool CanPrintLastReceipt => LastReceiptData is not null;
 
     partial void OnSearchKeywordChanged(string value)
     {
@@ -419,6 +424,13 @@ public sealed partial class StaffPosViewModel : ViewModelBase
                 ? $"Bán tại quầy bởi {App.CurrentUser?.Username ?? "staff"}"
                 : OrderNote.Trim());
 
+        OpenShowtimeOption soldShowtime = SelectedShowtime;
+        List<BookingSeatCellItem> soldSeats = SelectedSeats.OrderBy(s => s.RowLabel, StringComparer.Ordinal).ThenBy(s => s.SeatNumber).ToList();
+        BookingCustomerSummary? soldCustomer = SelectedCustomer;
+        string staffLabel = App.CurrentUser is null
+            ? "Nhân viên quầy"
+            : $"{App.CurrentUser.FullName} (@{App.CurrentUser.Username})";
+
         BookingCreateResult result = BookingData.CreateOrder(input);
         if (!result.Succeeded)
         {
@@ -426,6 +438,49 @@ public sealed partial class StaffPosViewModel : ViewModelBase
             LoadSeatMapForSelectedShowtime();
             return;
         }
+
+        string customerLabel = soldCustomer is null
+            ? "Khách vãng lai"
+            : $"{soldCustomer.FullName} ({soldCustomer.Phone})";
+
+        List<PrintableTicketData> printableTickets = [];
+        for (int i = 0; i < result.TicketCodes.Count; i++)
+        {
+            BookingSeatCellItem? seatItem = i < soldSeats.Count ? soldSeats[i] : null;
+            printableTickets.Add(new PrintableTicketData(
+                TicketCode: result.TicketCodes[i],
+                OrderCode: result.OrderCode,
+                MovieTitle: soldShowtime.MovieTitle,
+                AgeRating: soldShowtime.AgeRating,
+                RoomName: soldShowtime.RoomName,
+                Format: soldShowtime.Format,
+                SeatCode: seatItem?.SeatCode ?? "—",
+                SeatTypeDisplay: seatItem?.SeatTypeDisplay ?? "Ghế rạp",
+                StartTimeDisplay: $"{soldShowtime.ShowDateDisplay} {soldShowtime.TimeRangeDisplay}",
+                UnitPrice: seatItem?.UnitPrice ?? soldShowtime.StandardPrice,
+                PaymentDisplay: paymentMethod.Label,
+                ChannelDisplay: "Tại quầy",
+                CustomerName: soldCustomer?.FullName ?? "Khách vãng lai",
+                StatusDisplay: "Chờ soát vé"));
+        }
+
+        LastReceiptData = new PrintableReceiptData(
+            OrderCode: result.OrderCode,
+            CreatedAtDisplay: DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
+            StaffDisplay: staffLabel,
+            CustomerDisplay: customerLabel,
+            PaymentDisplay: paymentMethod.Label,
+            ChannelDisplay: "Tại quầy",
+            StatusDisplay: "Đã thanh toán",
+            SubTotalAmount: result.SubTotalAmount,
+            PointsUsed: result.PointsUsed,
+            DiscountAmount: result.DiscountAmount,
+            TotalAmount: result.TotalAmount,
+            IsCashPayment: IsCashPayment,
+            CashReceived: result.CashReceived,
+            ChangeAmount: result.ChangeAmount,
+            Note: input.Note,
+            Tickets: printableTickets);
 
         string cashSummary = IsCashPayment
             ? $" • Khách đưa {FormatHelper.FormatVnd(result.CashReceived)} • Tiền thối {FormatHelper.FormatVnd(result.ChangeAmount)}"
