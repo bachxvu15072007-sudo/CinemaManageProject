@@ -337,6 +337,53 @@ public sealed class RoleAccessAndReportingTests
         {
             if (File.Exists(corruptPath)) File.Delete(corruptPath);
         }
+
+        // 4. PosterHelper.SavePosterFile chặn định dạng không phải ảnh
+        Assert.Throws<InvalidOperationException>(() => PosterHelper.SavePosterFile("script.exe"));
+    }
+
+    [Fact]
+    public void DatabaseHelper_RebuildDatabase_CreatesSchemaAndSeededDataWithoutSqliteCli()
+    {
+        string dbDir = Path.Combine(AppContext.BaseDirectory, "Database");
+        string schemaPath = Path.Combine(dbDir, "CinemaManageDB.sql");
+        string seedPath = Path.Combine(dbDir, "SeedData.sql");
+        string tempDb = Path.Combine(Path.GetTempPath(), $"cineverse_rebuild_{Guid.NewGuid():N}.db");
+
+        try
+        {
+            // 1. Dựng CSDL trống chỉ có lược đồ 10 bảng
+            DatabaseHelper.RebuildDatabase(tempDb, schemaPath, seedSqlPath: null);
+            using (var conn = new SqliteConnection($"Data Source={tempDb};Pooling=False"))
+            {
+                conn.Open();
+                int tableCount = conn.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';");
+                int userCount = conn.ExecuteScalar<int>("SELECT COUNT(*) FROM Users;");
+                Assert.Equal(10, tableCount);
+                Assert.Equal(0, userCount);
+            }
+
+            // 2. Dựng CSDL đầy đủ kèm dữ liệu mẫu
+            DatabaseHelper.RebuildDatabase(tempDb, schemaPath, seedPath);
+            using (var conn = new SqliteConnection($"Data Source={tempDb};Pooling=False"))
+            {
+                conn.Open();
+                Assert.Equal(29, conn.ExecuteScalar<int>("SELECT COUNT(*) FROM Users;"));
+                Assert.Equal(25, conn.ExecuteScalar<int>("SELECT COUNT(*) FROM Customers;"));
+                Assert.Equal(15, conn.ExecuteScalar<int>("SELECT COUNT(*) FROM Movies;"));
+                Assert.Equal(4, conn.ExecuteScalar<int>("SELECT COUNT(*) FROM Rooms;"));
+                Assert.Equal(354, conn.ExecuteScalar<int>("SELECT COUNT(*) FROM Seats;"));
+                Assert.Equal(28, conn.ExecuteScalar<int>("SELECT COUNT(*) FROM Showtimes;"));
+                Assert.Equal(98, conn.ExecuteScalar<int>("SELECT COUNT(*) FROM Orders;"));
+                Assert.Equal(160, conn.ExecuteScalar<int>("SELECT COUNT(*) FROM Tickets;"));
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(tempDb)) File.Delete(tempDb);
+        }
     }
 
     private static void RunOnStaThread(Action action)

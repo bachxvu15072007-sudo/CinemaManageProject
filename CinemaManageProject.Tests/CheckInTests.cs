@@ -128,4 +128,31 @@ public sealed class CheckInTests
         Assert.False(result.Succeeded);
         Assert.False(string.IsNullOrWhiteSpace(result.ErrorMessage));
     }
+
+    [Fact]
+    public void StaffCheckInAndCustomerMyTickets_PendingCountsMatchDashboardsWhenShowtimeCompletes()
+    {
+        using (SqliteConnection conn = DatabaseHelper.OpenConnection())
+        {
+            // Chuyển suất 7 (có VE-KHACH101, VE-KHACH102 của khach1) sang Completed
+            conn.Execute("UPDATE Showtimes SET Status = 'Completed' WHERE ShowtimeId = 7;");
+        }
+
+        int staffDashPending = DashboardData.LoadStaffDashboard(staffId: 2).PendingCheckInCount;
+        var checkInVm = new ViewModels.Staff.StaffCheckInViewModel();
+        Assert.Equal($"{staffDashPending} vé", checkInVm.PendingCountText);
+
+        Models.User? prevUser = App.CurrentUser;
+        try
+        {
+            App.CurrentUser = AuthData.Authenticate("khach1", "Khach@123").User;
+            int custDashPending = DashboardData.LoadCustomerDashboard(userId: 5, fallbackProfile: null).PendingTicketsCount;
+            var myTicketsVm = new ViewModels.Customer.CustomerMyTicketsViewModel();
+            Assert.Equal($"{custDashPending} vé", myTicketsVm.PendingCountText);
+        }
+        finally
+        {
+            App.CurrentUser = prevUser;
+        }
+    }
 }
