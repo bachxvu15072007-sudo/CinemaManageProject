@@ -1,0 +1,29 @@
+name: Build & Test (.NET 10 WPF)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore CinemaManageProject.slnx
+
+      - name: Build (0 Warnings / 0 Errors)
+        run: dotnet build CinemaManageProject.slnx --no-restore -p:UseSharedCompilation=false -warnaserror
+
+      - name: Run xUnit test suite
+        run: dotnet test CinemaManageProject.slnx --no-build --verbosity normal
