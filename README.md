@@ -20,10 +20,11 @@ Hệ thống gồm **15 màn hình** (2 cửa sổ khung và 13 màn hình nghi�
 | :--- | :--- |
 | **Tổng quan & Phim** *(Admin)* | Xem KPI doanh thu, tỷ lệ lấp đầy suất chiếu; quản lý phim, thể loại và ảnh poster |
 | **Phòng & Lịch chiếu** *(Admin)* | Quản lý 4 phòng chiếu (354 ghế), bật/tắt bảo trì ghế an toàn; lập lịch chiếu tự cộng 15 phút dọn phòng và chống trùng khung giờ |
-| **Doanh thu & Tài khoản** *(Admin)* | Tra cứu hóa đơn theo 5 bộ lọc, phân bổ doanh thu theo phim/PTTT; quản lý nhân sự, hội viên và bảo vệ tài khoản quản trị gốc |
-| **Bán vé tại quầy POS** *(Staff)* | Chọn phim, suất mở bán, nhiều ghế (Thường/VIP/Đôi), tra cứu hội viên theo SĐT, đổi điểm và tính tiền thối |
+| **Doanh thu & Tài khoản** *(Admin)* | Tra cứu hóa đơn theo 5 bộ lọc, biểu đồ cột doanh thu theo ngày & Donut 4 PTTT, xuất báo cáo Excel 3 sheet (`.xlsx`), xem trước/in PDF; quản lý nhân sự, hội viên và bảo vệ quản trị gốc |
+| **Bán vé tại quầy POS** *(Staff)* | Chọn phim, suất mở bán, nhiều ghế (Thường/VIP/Đôi), tra cứu hội viên theo SĐT, đổi điểm, tính tiền thối và xem trước/in hóa đơn kèm cuống vé mã QR |
 | **Soát vé & Hội viên** *(Staff)* | Quét/nhập mã vé xác nhận check-in chống soát trùng; tra cứu, cập nhật và mở hội viên mới tại quầy |
-| **Tự đặt vé & Vé của tôi** *(Customer)* | Duyệt phim đang/sắp chiếu, tự đặt vé trực tuyến, xem cuống vé điện tử và hủy vé chưa chiếu có hoàn điểm theo tỷ lệ |
+| **Tự đặt vé & Vé của tôi** *(Customer)* | Duyệt phim đang/sắp chiếu, tự đặt vé trực tuyến, xem cuống vé điện tử kèm mã QR check-in, in/xuất PDF vé và hủy vé chưa chiếu có hoàn điểm theo tỷ lệ |
+| **5 Giao diện 4 mùa + Nguyên bản** *(Toàn app)* | Chuyển đổi tức thì 5 chủ đề (**Xuân · Hạ · Thu · Đông · Nguyên bản**) ngay trên thanh trên cùng và màn hình đăng nhập, tự lưu lựa chọn |
 
 | Tổng quan Quản trị (Admin) | Tự đặt vé trực tuyến (Customer) |
 | :---: | :---: |
@@ -43,7 +44,8 @@ dotnet test CinemaManageProject.slnx
 dotnet run --project CinemaManageProject\CinemaManageProject.csproj
 ```
 
-- Lệnh `dotnet test` chạy trọn bộ **111 ca kiểm thử tự động (`xUnit`)** trên 10 lớp kiểm thử (xác thực, đặt vé chống trùng ghế, hủy vé hoàn điểm tỷ lệ, check-in, CRUD phim/phòng/suất/người dùng, phân quyền và rollback giao dịch) bằng bản sao `cinema.db` tự khôi phục sạch trước mỗi test.
+- Lệnh `dotnet test` chạy trọn bộ **116 ca kiểm thử tự động (`xUnit`)** trên 11 lớp kiểm thử (xác thực, đặt vé chống trùng ghế, hủy vé hoàn điểm tỷ lệ, check-in, CRUD phim/phòng/suất/người dùng, phân quyền, biểu đồ, xuất Excel, mã QR/in ấn, 5 giao diện và rollback giao dịch) bằng bản sao `cinema.db` tự khôi phục sạch trước mỗi test.
+- **Đóng gói bản tải ngay (Windows Portable, không cần cài .NET 10):** chạy `.\scripts\publish-release.cmd` để tạo tệp `dist\CineverseCinema-win-x64-v1.0.0.zip` (hoặc tải trực tiếp từ mục **Releases** trên GitHub khi gắn tag `v*`).
 - Mở solution [CinemaManageProject.slnx](CinemaManageProject.slnx) trong Visual Studio hỗ trợ .NET 10 và nhấn **F5** nếu muốn chạy qua IDE.
 
 ---

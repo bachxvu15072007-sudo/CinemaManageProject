@@ -39,6 +39,8 @@ bld/
 project.lock.json
 project.fragment.lock.json
 artifacts/
+dist/
+publish/
 
 # Local databases / secrets
 *.mdf
