@@ -82,6 +82,45 @@ public sealed record UserSaveResult(bool Succeeded, int UserId, string? ErrorMes
 
 public sealed record UserActionResult(bool Succeeded, string? ErrorMessage);
 
+public sealed record UserProfileSnapshot
+{
+    public int UserId { get; init; }
+    public string Username { get; init; } = string.Empty;
+    public string FullName { get; init; } = string.Empty;
+    public string Email { get; init; } = string.Empty;
+    public string Phone { get; init; } = string.Empty;
+    public string Role { get; init; } = string.Empty;
+    public string CreatedAtSql { get; init; } = string.Empty;
+    public string? LastLoginAtSql { get; init; }
+    public int? CustomerId { get; init; }
+    public string? DateOfBirthSql { get; init; }
+    public int LoyaltyPoints { get; init; }
+    public decimal TotalSpent { get; init; }
+    public string? Tier { get; init; }
+
+    public bool IsCustomerRole => Role == nameof(UserRole.Customer);
+    public string RoleDisplay => Role switch
+    {
+        nameof(UserRole.Admin) => "Quản trị viên",
+        nameof(UserRole.Staff) => "Nhân viên",
+        _ => "Hội viên"
+    };
+    public string CreatedAtDisplay => FormatHelper.FormatSqlDateTime(CreatedAtSql, "dd/MM/yyyy HH:mm");
+    public string LastLoginDisplay => string.IsNullOrWhiteSpace(LastLoginAtSql)
+        ? "Chưa ghi nhận"
+        : FormatHelper.FormatSqlDateTime(LastLoginAtSql, "dd/MM/yyyy HH:mm");
+    public string TierDisplay => string.IsNullOrWhiteSpace(Tier) ? nameof(CustomerTier.Member) : Tier;
+    public string LoyaltyPointsText => FormatHelper.FormatPoints(LoyaltyPoints);
+    public string TotalSpentText => FormatHelper.FormatVnd(TotalSpent);
+}
+
+public sealed record OwnProfileUpdateInput(
+    int UserId,
+    string FullName,
+    string? Email,
+    string? Phone,
+    string? DateOfBirthSql);
+
 /// <summary>
 /// Truy vấn và thao tác SQLite bằng Dapper cho quản trị Nhân sự &amp; Tài khoản (Users + đồng bộ Customers).
 /// </summary>
@@ -147,6 +186,30 @@ public static class UserData
             ? "Số điện thoại phải từ 8 đến 20 ký tự và không chứa khoảng trắng."
             : null;
 
+    internal static string? ValidateEmail(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return null;
+        }
+
+        if (email.Length > 100 || email.Any(char.IsWhiteSpace))
+        {
+            return "Email không hợp lệ (tối đa 100 ký tự và không chứa khoảng trắng).";
+        }
+
+        if (!System.Net.Mail.MailAddress.TryCreate(email, out System.Net.Mail.MailAddress? addr)
+            || !string.Equals(addr.Address, email, StringComparison.OrdinalIgnoreCase)
+            || !addr.Host.Contains('.', StringComparison.Ordinal)
+            || addr.Host.StartsWith('.')
+            || addr.Host.EndsWith('.'))
+        {
+            return "Định dạng email không hợp lệ (ví dụ: ten@gmail.com).";
+        }
+
+        return null;
+    }
+
     public static UserSaveResult SaveUser(UserSaveInput input, int currentAdminUserId)
     {
         string cleanUsername = (input.Username ?? string.Empty).Trim();
@@ -183,6 +246,11 @@ public static class UserData
         if (cleanPhone is not null && ValidatePhone(cleanPhone) is string phoneErr)
         {
             return new UserSaveResult(false, 0, phoneErr);
+        }
+
+        if (ValidateEmail(cleanEmail) is string emailErr)
+        {
+            return new UserSaveResult(false, 0, emailErr);
         }
 
         if (!input.UserId.HasValue)
@@ -396,6 +464,168 @@ public static class UserData
         catch (SqliteException ex)
         {
             return new UserActionResult(false, $"Không thể xóa tài khoản: {ex.Message}");
+        }
+    }
+
+    public static UserProfileSnapshot? LoadOwnProfile(int userId)
+    {
+        using SqliteConnection conn = DatabaseHelper.OpenConnection();
+        const string sql = """
+            SELECT u.UserId,
+                   u.Username,
+                   u.FullName,
+                   COALESCE(u.Email, '') AS Email,
+                   COALESCE(u.Phone, '') AS Phone,
+                   u.Role,
+                   u.CreatedAt AS CreatedAtSql,
+                   u.LastLoginAt AS LastLoginAtSql,
+                   c.CustomerId,
+                   c.DateOfBirth AS DateOfBirthSql,
+                   COALESCE(c.LoyaltyPoints, 0) AS LoyaltyPoints,
+                   COALESCE(c.TotalSpent, 0) AS TotalSpent,
+                   c.Tier
+            FROM Users u
+            LEFT JOIN Customers c ON c.UserId = u.UserId
+            WHERE u.UserId = @id
+            LIMIT 1;
+            """;
+
+        return conn.QueryFirstOrDefault<UserProfileSnapshot>(sql, new { id = userId });
+    }
+
+    public static UserActionResult UpdateOwnProfile(OwnProfileUpdateInput input)
+    {
+        string cleanFullName = (input.FullName ?? string.Empty).Trim();
+        string? cleanEmail = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim();
+        string? cleanPhone = string.IsNullOrWhiteSpace(input.Phone) ? null : input.Phone.Trim();
+        string? cleanDob = string.IsNullOrWhiteSpace(input.DateOfBirthSql) ? null : input.DateOfBirthSql.Trim();
+
+        if (ValidateFullName(cleanFullName) is string nameErr)
+        {
+            return new UserActionResult(false, nameErr);
+        }
+
+        if (cleanPhone is not null && ValidatePhone(cleanPhone) is string phoneErr)
+        {
+            return new UserActionResult(false, phoneErr);
+        }
+
+        if (ValidateEmail(cleanEmail) is string emailErr)
+        {
+            return new UserActionResult(false, emailErr);
+        }
+
+        try
+        {
+            using SqliteConnection conn = DatabaseHelper.OpenConnection();
+            using SqliteTransaction tx = conn.BeginTransaction(deferred: false);
+
+            UserRoleCustomerRow? existing = conn.QueryFirstOrDefault<UserRoleCustomerRow>(
+                """
+                SELECT u.Role, c.CustomerId
+                FROM Users u
+                LEFT JOIN Customers c ON c.UserId = u.UserId
+                WHERE u.UserId = @id
+                LIMIT 1;
+                """,
+                new { id = input.UserId },
+                tx);
+
+            if (existing is null)
+            {
+                return new UserActionResult(false, "Không tìm thấy tài khoản hiện tại.");
+            }
+
+            bool isCustomer = existing.Role == nameof(UserRole.Customer);
+            if (isCustomer && string.IsNullOrWhiteSpace(cleanPhone))
+            {
+                return new UserActionResult(false, "Tài khoản Hội viên bắt buộc phải có Số điện thoại.");
+            }
+
+            if (isCustomer && cleanDob is not null &&
+                (!DateTime.TryParseExact(cleanDob, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDob) ||
+                 parsedDob.Date > DateTime.Today))
+            {
+                return new UserActionResult(false, "Ngày sinh không hợp lệ (định dạng dd/MM/yyyy và không vượt quá ngày hiện tại).");
+            }
+
+            if (isCustomer && cleanPhone is not null && CustomerPhoneExists(conn, tx, cleanPhone, input.UserId))
+            {
+                return new UserActionResult(false, "Số điện thoại này đã được đăng ký cho một hội viên khác.");
+            }
+
+            conn.Execute(
+                """
+                UPDATE Users
+                SET FullName = @n, Email = @e, Phone = @ph
+                WHERE UserId = @id;
+                """,
+                new { id = input.UserId, n = cleanFullName, e = cleanEmail, ph = cleanPhone },
+                tx);
+
+            if (isCustomer)
+            {
+                SyncCustomerProfile(conn, tx, input.UserId, cleanFullName, cleanPhone!, cleanEmail, cleanDob);
+            }
+
+            tx.Commit();
+            return new UserActionResult(true, null);
+        }
+        catch (SqliteException ex)
+        {
+            return new UserActionResult(false, $"Không thể cập nhật thông tin cá nhân: {ex.Message}");
+        }
+    }
+
+    public static UserActionResult ChangeOwnPassword(int userId, string currentPassword, string newPassword)
+    {
+        if (string.IsNullOrEmpty(currentPassword))
+        {
+            return new UserActionResult(false, "Vui lòng nhập mật khẩu hiện tại.");
+        }
+
+        if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 6)
+        {
+            return new UserActionResult(false, "Mật khẩu mới phải từ 6 ký tự trở lên và không chỉ gồm khoảng trắng.");
+        }
+
+        if (string.Equals(currentPassword, newPassword, StringComparison.Ordinal))
+        {
+            return new UserActionResult(false, "Mật khẩu mới phải khác mật khẩu hiện tại.");
+        }
+
+        try
+        {
+            using SqliteConnection conn = DatabaseHelper.OpenConnection();
+            using SqliteTransaction tx = conn.BeginTransaction(deferred: false);
+
+            string? storedHash = conn.QueryFirstOrDefault<string>(
+                "SELECT Password FROM Users WHERE UserId = @id LIMIT 1;",
+                new { id = userId },
+                tx);
+
+            if (storedHash is null)
+            {
+                return new UserActionResult(false, "Không tìm thấy tài khoản hiện tại.");
+            }
+
+            if (!PasswordHelper.VerifyPassword(currentPassword, storedHash, out _))
+            {
+                return new UserActionResult(false, "Mật khẩu hiện tại không chính xác.");
+            }
+
+            string newHash = PasswordHelper.HashPassword(newPassword);
+            conn.Execute(
+                "UPDATE Users SET Password = @pw WHERE UserId = @id;",
+                new { pw = newHash, id = userId },
+                tx);
+
+            tx.Commit();
+            return new UserActionResult(true, null);
+        }
+        catch (SqliteException ex)
+        {
+            return new UserActionResult(false, $"Không thể đổi mật khẩu: {ex.Message}");
         }
     }
 

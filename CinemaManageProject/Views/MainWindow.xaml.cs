@@ -51,6 +51,7 @@ public partial class MainWindow : Window
             StaffCustomersViewModel => new StaffCustomersView(),
             CustomerBrowseViewModel => new CustomerBrowseView(),
             CustomerMyTicketsViewModel => new CustomerMyTicketsView(),
+            ProfileViewModel => new ProfileView(),
             _ => new CustomerDashboardView()
         };
         view.DataContext = _viewModel.CurrentDashboard;

@@ -54,7 +54,7 @@ public sealed partial class BrowseMovieCardItem : ViewModelBase
     public ImageSource? PosterImage { get; }
 
     public bool HasPoster => PosterImage is not null;
-    public bool IsNowShowing => Status == "NowShowing";
+    public bool IsNowShowing => Status == nameof(MovieStatus.NowShowing);
     public string StatusDisplay => FormatHelper.FormatStatusLabel(Status);
     public string MetaLine => $"{DurationMinutes} phút • {Language} • {AgeRating}";
     public string ShowtimeBadgeText => OpenShowtimesCount > 0 ? $"{OpenShowtimesCount} suất mở bán" : "Chưa mở bán";
@@ -111,6 +111,12 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasLastBooking))]
     private string? _lastBookingSummary;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPrintLastBooking))]
+    private PrintableReceiptData? _lastBookingReceiptData;
+
+    public bool CanPrintLastBooking => LastBookingReceiptData is not null;
 
     public CustomerBrowseViewModel()
     {
@@ -325,7 +331,10 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
             return;
         }
 
-        if (!int.TryParse((PointsToUseText ?? string.Empty).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int pointsToUse) || pointsToUse < 0)
+        int pointsToUse = 0;
+        string rawPoints = (PointsToUseText ?? string.Empty).Trim();
+        if (!string.IsNullOrEmpty(rawPoints)
+            && (!int.TryParse(rawPoints, NumberStyles.Integer, CultureInfo.InvariantCulture, out pointsToUse) || pointsToUse < 0))
         {
             ErrorMessage = "Số điểm đổi thưởng phải là số nguyên không âm.";
             return;
@@ -351,6 +360,13 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
                 ? $"Đặt vé trực tuyến {SelectedShowtime.MovieTitle}"
                 : OrderNote.Trim());
 
+        var capturedShowtime = SelectedShowtime;
+        var capturedSeats = SelectedSeats.ToList();
+        var capturedMember = _memberProfile;
+        string? capturedNote = string.IsNullOrWhiteSpace(OrderNote)
+            ? $"Đặt vé trực tuyến {capturedShowtime.MovieTitle}"
+            : OrderNote.Trim();
+
         BookingCreateResult result = BookingData.CreateOrder(input);
         if (!result.Succeeded)
         {
@@ -359,8 +375,45 @@ public sealed partial class CustomerBrowseViewModel : ViewModelBase
             return;
         }
 
+        string startDisplay = capturedShowtime.ShowDateDisplay + " " + capturedShowtime.TimeRangeDisplay.Split('-')[0].Trim();
+        List<PrintableTicketData> printableTickets = capturedSeats
+            .Select((seat, idx) => new PrintableTicketData(
+                TicketCode: idx < result.TicketCodes.Count ? result.TicketCodes[idx] : result.OrderCode,
+                OrderCode: result.OrderCode,
+                MovieTitle: capturedShowtime.MovieTitle,
+                AgeRating: capturedShowtime.AgeRating,
+                RoomName: capturedShowtime.RoomName,
+                Format: capturedShowtime.Format,
+                SeatCode: seat.SeatCode,
+                SeatTypeDisplay: FormatHelper.FormatSeatType(seat.SeatType),
+                StartTimeDisplay: startDisplay,
+                UnitPrice: seat.UnitPrice,
+                PaymentDisplay: paymentMethod.Label,
+                ChannelDisplay: "Đặt trực tuyến",
+                CustomerName: capturedMember.FullName,
+                StatusDisplay: "Chờ soát vé"))
+            .ToList();
+
+        LastBookingReceiptData = new PrintableReceiptData(
+            OrderCode: result.OrderCode,
+            CreatedAtDisplay: DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
+            StaffDisplay: "Hệ thống Online",
+            CustomerDisplay: $"{capturedMember.FullName} ({capturedMember.Phone})",
+            PaymentDisplay: paymentMethod.Label,
+            ChannelDisplay: "Đặt trực tuyến",
+            StatusDisplay: "Đã thanh toán",
+            SubTotalAmount: result.SubTotalAmount,
+            PointsUsed: result.PointsUsed,
+            DiscountAmount: result.DiscountAmount,
+            TotalAmount: result.TotalAmount,
+            IsCashPayment: false,
+            CashReceived: 0m,
+            ChangeAmount: 0m,
+            Note: capturedNote,
+            Tickets: printableTickets);
+
         LastBookingSummary =
-            $"Đặt vé thành công • Mã đơn {result.OrderCode} | Vé: {string.Join(", ", result.TicketCodes)} | Đã thanh toán {FormatHelper.FormatVnd(result.TotalAmount)} ({paymentMethod.Label}) | +{result.EarnedPoints} điểm (Còn {result.UpdatedCustomerPoints ?? 0} điểm, hạng {result.UpdatedCustomerTier ?? _memberProfile.Tier})";
+            $"Đặt vé thành công • Mã đơn {result.OrderCode} | Vé: {string.Join(", ", result.TicketCodes)} | Đã thanh toán {FormatHelper.FormatVnd(result.TotalAmount)} ({paymentMethod.Label}) | +{result.EarnedPoints} điểm (Còn {result.UpdatedCustomerPoints ?? 0} điểm, hạng {result.UpdatedCustomerTier ?? capturedMember.Tier})";
 
         PointsToUseText = "0";
         OrderNote = string.Empty;

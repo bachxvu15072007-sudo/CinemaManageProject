@@ -165,6 +165,57 @@ public static class RoomData
         }
     }
 
+    public static SeatToggleResult TrySetRoomActive(int roomId, bool isActive)
+    {
+        try
+        {
+            using SqliteConnection conn = DatabaseHelper.OpenConnection();
+            using SqliteTransaction tx = conn.BeginTransaction(deferred: false);
+
+            string? roomName = conn.QueryFirstOrDefault<string>(
+                "SELECT Name FROM Rooms WHERE RoomId = @rid LIMIT 1;",
+                new { rid = roomId },
+                tx);
+
+            if (roomName is null)
+            {
+                return new SeatToggleResult(false, "Không tìm thấy phòng chiếu cần cập nhật.");
+            }
+
+            if (!isActive)
+            {
+                int upcomingCount = conn.ExecuteScalar<int>(
+                    """
+                    SELECT COUNT(*)
+                    FROM Showtimes
+                    WHERE RoomId = @rid
+                      AND Status IN ('OpenForSale', 'Scheduled');
+                    """,
+                    new { rid = roomId },
+                    tx);
+
+                if (upcomingCount > 0)
+                {
+                    return new SeatToggleResult(
+                        false,
+                        $"{roomName} đang có {upcomingCount} suất chiếu mở bán/đã lên lịch. Hãy hủy hoặc hoàn tất các suất này trước khi tạm đóng phòng.");
+                }
+            }
+
+            conn.Execute(
+                "UPDATE Rooms SET IsActive = @active WHERE RoomId = @rid;",
+                new { active = isActive ? 1 : 0, rid = roomId },
+                tx);
+
+            tx.Commit();
+            return new SeatToggleResult(true, null);
+        }
+        catch (SqliteException ex)
+        {
+            return new SeatToggleResult(false, $"Không thể cập nhật trạng thái phòng: {ex.Message}");
+        }
+    }
+
     private static int CountActiveTicketsForSeat(SqliteConnection conn, SqliteTransaction? transaction, int seatId)
     {
         const string sql = """

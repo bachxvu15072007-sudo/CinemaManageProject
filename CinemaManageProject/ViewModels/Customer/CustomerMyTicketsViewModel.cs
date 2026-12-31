@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows.Media;
 using CinemaManageProject.Data;
 using CinemaManageProject.Helpers;
 using CinemaManageProject.Models;
@@ -18,6 +19,10 @@ public sealed partial class CustomerMyTicketsViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(HasSelectedTicket))]
     [NotifyPropertyChangedFor(nameof(CanCancelSelectedTicket))]
     private CustomerMyTicketRow? _selectedTicket;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedTicketQr))]
+    private ImageSource? _selectedTicketQrImage;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AllFilterTag))]
@@ -55,9 +60,42 @@ public sealed partial class CustomerMyTicketsViewModel : ViewModelBase
     public string? CancelledFilterTag => StatusFilter == nameof(TicketStatus.Cancelled) ? "Active" : null;
 
     public bool HasSelectedTicket => SelectedTicket is not null;
+    public bool HasSelectedTicketQr => SelectedTicketQrImage is not null;
     public bool CanCancelSelectedTicket => SelectedTicket?.CanCancel == true;
     public bool HasNoFilteredTickets => FilteredTickets.Count == 0;
     public bool HasNoOrders => MyOrders.Count == 0;
+
+    partial void OnSelectedTicketChanged(CustomerMyTicketRow? value)
+    {
+        SelectedTicketQrImage = value is null
+            ? null
+            : QrCodeHelper.TryCreateQrImage(value.TicketCode, pixelsPerModule: 6);
+    }
+
+    public PrintableTicketData? BuildSelectedTicketPrintData()
+    {
+        if (SelectedTicket is null)
+        {
+            return null;
+        }
+
+        CustomerMyTicketRow t = SelectedTicket;
+        return new PrintableTicketData(
+            TicketCode: t.TicketCode,
+            OrderCode: t.OrderCode,
+            MovieTitle: t.MovieTitle,
+            AgeRating: t.AgeRating,
+            RoomName: t.RoomName,
+            Format: t.Format,
+            SeatCode: t.SeatCode,
+            SeatTypeDisplay: t.SeatTypeDisplay,
+            StartTimeDisplay: $"{t.StartTimeDisplay} ({t.TimeRangeDisplay})",
+            UnitPrice: t.UnitPrice,
+            PaymentDisplay: t.PaymentDisplay,
+            ChannelDisplay: t.ChannelDisplay,
+            CustomerName: _memberProfile?.FullName ?? App.CurrentUser?.FullName ?? "Hội viên",
+            StatusDisplay: t.StatusDisplay);
+    }
 
     partial void OnStatusFilterChanged(string value) => ApplyTicketFilter();
     partial void OnSearchKeywordChanged(string value) => ApplyTicketFilter();
@@ -79,7 +117,7 @@ public sealed partial class CustomerMyTicketsViewModel : ViewModelBase
             }
         }
 
-        PendingCountText = $"{_allTickets.Count(t => t.IsPending)} vé";
+        PendingCountText = $"{_allTickets.Count(t => t.CanCancel)} vé";
         CheckedInCountText = $"{_allTickets.Count(t => t.IsCheckedIn)} vé";
         OrdersCountText = $"{MyOrders.Count} hóa đơn";
         TierAndPointsText = _memberProfile is null

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -12,10 +13,30 @@ namespace CinemaManageProject.Helpers;
 /// </summary>
 public static class PosterHelper
 {
+    private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg", ".jpeg", ".png", ".webp", ".bmp"
+    };
+
+    private static string UserDataRoot =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CineverseCinema");
+
     public static string ResolvePosterFullPath(string storedPath)
-        => Path.IsPathRooted(storedPath)
-            ? storedPath
-            : Path.Combine(AppContext.BaseDirectory, storedPath);
+    {
+        if (Path.IsPathRooted(storedPath))
+        {
+            return storedPath;
+        }
+
+        string appPath = Path.Combine(AppContext.BaseDirectory, storedPath);
+        if (File.Exists(appPath))
+        {
+            return appPath;
+        }
+
+        string userPath = Path.Combine(UserDataRoot, storedPath);
+        return File.Exists(userPath) ? userPath : appPath;
+    }
 
     public static ImageSource LoadPosterBitmap(string fullPath)
     {
@@ -29,7 +50,7 @@ public static class PosterHelper
     }
 
     /// <summary>
-    /// Nạp ảnh poster an toàn từ đường dẫn đã lưu; trả về null nếu trống, thiếu file hoặc lỗi đọc ảnh.
+    /// Nạp ảnh poster an toàn từ đường dẫn đã lưu trên đĩa; tự dự phòng bằng tài nguyên nhúng trong .exe khi chạy lẻ ngoài thư mục giải nén.
     /// </summary>
     public static ImageSource? TryLoadPoster(string? storedPath)
     {
@@ -41,7 +62,61 @@ public static class PosterHelper
         try
         {
             string fullPath = ResolvePosterFullPath(storedPath);
-            return File.Exists(fullPath) ? LoadPosterBitmap(fullPath) : null;
+            if (File.Exists(fullPath))
+            {
+                return LoadPosterBitmap(fullPath);
+            }
+        }
+        catch
+        {
+            // Bỏ qua lỗi đọc tệp trên đĩa và thử nạp từ tài nguyên nhúng.
+        }
+
+        return TryLoadEmbeddedPoster(storedPath);
+    }
+
+    public static ImageSource? TryLoadEmbeddedPoster(string storedPath)
+    {
+        if (string.IsNullOrWhiteSpace(storedPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            string fileName = Path.GetFileName(storedPath);
+            if (string.IsNullOrWhiteSpace(fileName))
+            {
+                return null;
+            }
+
+            Assembly asm = typeof(PosterHelper).Assembly;
+            string suffix = $".Posters.{fileName}";
+            string? resourceName = asm.GetManifestResourceNames()
+                .FirstOrDefault(n => n.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+
+            if (resourceName is null)
+            {
+                return null;
+            }
+
+            using Stream? stream = asm.GetManifestResourceStream(resourceName);
+            if (stream is null)
+            {
+                return null;
+            }
+
+            using var ms = new MemoryStream();
+            stream.CopyTo(ms);
+            ms.Position = 0;
+
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.StreamSource = ms;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
         }
         catch
         {
@@ -51,12 +126,30 @@ public static class PosterHelper
 
     public static string SavePosterFile(string sourcePath)
     {
+        string ext = Path.GetExtension(sourcePath);
+        if (string.IsNullOrWhiteSpace(ext) || !AllowedExtensions.Contains(ext))
+        {
+            throw new InvalidOperationException("Chỉ hỗ trợ ảnh poster định dạng JPG, PNG, WEBP hoặc BMP.");
+        }
+
         string postersDir = Path.Combine(AppContext.BaseDirectory, "Posters");
         Directory.CreateDirectory(postersDir);
 
-        string fileName = $"poster_{DateTime.Now:yyyyMMdd_HHmmss_fff}{Path.GetExtension(sourcePath)}";
+        string fileName = $"poster_{DateTime.Now:yyyyMMdd_HHmmss_fff}{ext.ToLowerInvariant()}";
         string destPath = Path.Combine(postersDir, fileName);
         File.Copy(sourcePath, destPath, overwrite: true);
+
+        // Sao lưu thêm tại LocalAppData để không mất ảnh khi dọn thư mục bin/ (dotnet clean) hoặc đổi cấu hình Debug/Release.
+        try
+        {
+            string userPostersDir = Path.Combine(UserDataRoot, "Posters");
+            Directory.CreateDirectory(userPostersDir);
+            File.Copy(sourcePath, Path.Combine(userPostersDir, fileName), overwrite: true);
+        }
+        catch
+        {
+            // Bỏ qua nếu môi trường bị hạn chế quyền ghi LocalAppData; bản runtime đã lưu thành công.
+        }
 
         return Path.Combine("Posters", fileName);
     }

@@ -34,6 +34,19 @@
                         <Run Text="SĐT thành viên: " />
                         <Run Text="{Binding MemberPhone, Mode=OneWay}" />
                     </TextBlock>
+                    <StackPanel Margin="0,10,0,0" MaxWidth="340" HorizontalAlignment="Left">
+                        <ProgressBar Height="6"
+                                     Minimum="0"
+                                     Maximum="1"
+                                     Value="{Binding TierProgressRatio, Mode=OneWay}"
+                                     Foreground="#E5A93C"
+                                     Background="#2A2622" />
+                        <TextBlock Text="{Binding TierProgressText}"
+                                   FontSize="11"
+                                   Foreground="#AAA398"
+                                   Typography.NumeralAlignment="Tabular"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
                 </StackPanel>
 
                 <Border Grid.Column="1" Style="{StaticResource SubCardBorderStyle}" Padding="16,12" Margin="16,0,0,0" MinWidth="136">

@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                    xmlns:helpers="clr-namespace:CinemaManageProject.Helpers">
 
     <ResourceDictionary.MergedDictionaries>
         <ui:ThemesDictionary Theme="Dark" />
@@ -26,7 +27,7 @@
                     <Rectangle Margin="-2"
                                RadiusX="6"
                                RadiusY="6"
-                               Stroke="#B3E5A93C"
+                               Stroke="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentStrongBorderBrush}"
                                StrokeThickness="1.5"
                                SnapsToDevicePixels="True" />
                 </ControlTemplate>
@@ -37,9 +38,9 @@
     <!-- ==================== NỀN & KIỂU CHỮ (WARM CHARCOAL & MARQUEE AMBER) ==================== -->
 
     <Style x:Key="CinemaWindowStyle" TargetType="Window">
-        <Setter Property="Background" Value="#161513" />
-        <Setter Property="Foreground" Value="#EFE9DE" />
-        <Setter Property="TextElement.Foreground" Value="#EFE9DE" />
+        <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgBaseBrush}" />
+        <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
         <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="UseLayoutRounding" Value="True" />
@@ -55,33 +56,33 @@
         <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
         <Setter Property="FontSize" Value="20" />
         <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Foreground" Value="#EFE9DE" />
+        <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
     </Style>
 
     <Style x:Key="SectionTitleTextStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
         <Setter Property="FontSize" Value="15" />
         <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Foreground" Value="#EFE9DE" />
+        <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
     </Style>
 
     <Style x:Key="MutedCaptionTextStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Normal" />
-        <Setter Property="Foreground" Value="#948D82" />
+        <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextMutedBrush}" />
     </Style>
 
     <Style x:Key="FieldLabelTextStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Foreground" Value="#AAA398" />
+        <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextSecondaryBrush}" />
         <Setter Property="Margin" Value="0,0,0,4" />
     </Style>
 
     <Style x:Key="KpiLabelTextStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Normal" />
-        <Setter Property="Foreground" Value="#AAA398" />
+        <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextSecondaryBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
@@ -89,28 +90,28 @@
         <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
         <Setter Property="FontSize" Value="24" />
         <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Foreground" Value="#EFE9DE" />
+        <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="Margin" Value="0,8,0,4" />
     </Style>
 
     <Style x:Key="KpiAccentValueTextStyle" TargetType="TextBlock" BasedOn="{StaticResource KpiValueTextStyle}">
-        <Setter Property="Foreground" Value="#E5A93C" />
+        <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}" />
     </Style>
 
     <!-- ==================== CARD, SUBCARD, BADGE & BANNERS ==================== -->
 
     <Style x:Key="CardBorderStyle" TargetType="Border">
-        <Setter Property="Background" Value="#1C1A18" />
-        <Setter Property="BorderBrush" Value="#18EFE9DE" />
+        <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgCardBrush}" />
+        <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="Padding" Value="20" />
     </Style>
 
     <Style x:Key="SubCardBorderStyle" TargetType="Border">
-        <Setter Property="Background" Value="#262421" />
-        <Setter Property="BorderBrush" Value="#18EFE9DE" />
+        <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}" />
+        <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Padding" Value="12" />
@@ -119,15 +120,15 @@
     <Style x:Key="BadgeBorderStyle" TargetType="Border">
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Padding" Value="8,3" />
-        <Setter Property="Background" Value="#262421" />
-        <Setter Property="BorderBrush" Value="#1AEFE9DE" />
+        <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}" />
+        <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 
     <Style x:Key="AccentBadgeBorderStyle" TargetType="Border" BasedOn="{StaticResource BadgeBorderStyle}">
-        <Setter Property="Background" Value="#1AE5A93C" />
-        <Setter Property="BorderBrush" Value="#4DE5A93C" />
+        <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBorderBrush}" />
     </Style>
 
     <Style x:Key="ErrorBannerBorderStyle" TargetType="Border">
@@ -178,26 +179,26 @@
                                  HorizontalAlignment="Left"
                                  VerticalAlignment="Center"
                                  Margin="-28,0,0,0"
-                                 Fill="#161513"
-                                 Stroke="#18EFE9DE"
+                                 Fill="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgBaseBrush}"
+                                 Stroke="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}"
                                  StrokeThickness="1" />
                         <Rectangle Width="8" Height="18"
                                    HorizontalAlignment="Left"
                                    VerticalAlignment="Center"
                                    Margin="-29,0,0,0"
-                                   Fill="#161513" />
+                                   Fill="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgBaseBrush}" />
                         <Ellipse Width="14" Height="14"
                                  HorizontalAlignment="Right"
                                  VerticalAlignment="Center"
                                  Margin="0,0,-28,0"
-                                 Fill="#161513"
-                                 Stroke="#18EFE9DE"
+                                 Fill="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgBaseBrush}"
+                                 Stroke="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}"
                                  StrokeThickness="1" />
                         <Rectangle Width="8" Height="18"
                                    HorizontalAlignment="Right"
                                    VerticalAlignment="Center"
                                    Margin="0,0,-29,0"
-                                   Fill="#161513" />
+                                   Fill="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgBaseBrush}" />
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>
@@ -223,26 +224,26 @@
                                  HorizontalAlignment="Left"
                                  VerticalAlignment="Center"
                                  Margin="-23,0,0,0"
-                                 Fill="#1C1A18"
-                                 Stroke="#18EFE9DE"
+                                 Fill="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgCardBrush}"
+                                 Stroke="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}"
                                  StrokeThickness="1" />
                         <Rectangle Width="7" Height="16"
                                    HorizontalAlignment="Left"
                                    VerticalAlignment="Center"
                                    Margin="-24,0,0,0"
-                                   Fill="#1C1A18" />
+                                   Fill="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgCardBrush}" />
                         <Ellipse Width="12" Height="12"
                                  HorizontalAlignment="Right"
                                  VerticalAlignment="Center"
                                  Margin="0,0,-23,0"
-                                 Fill="#1C1A18"
-                                 Stroke="#18EFE9DE"
+                                 Fill="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgCardBrush}"
+                                 Stroke="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}"
                                  StrokeThickness="1" />
                         <Rectangle Width="7" Height="16"
                                    HorizontalAlignment="Right"
                                    VerticalAlignment="Center"
                                    Margin="0,0,-24,0"
-                                   Fill="#1C1A18" />
+                                   Fill="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgCardBrush}" />
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>
@@ -351,17 +352,17 @@
     </Style>
 
     <Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
-        <Setter Property="Background" Value="#262421" />
-        <Setter Property="Foreground" Value="#EFE9DE" />
-        <Setter Property="BorderBrush" Value="#24EFE9DE" />
+        <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}" />
+        <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#2F2C28" />
-                <Setter Property="BorderBrush" Value="#36EFE9DE" />
+                <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgHoverBrush}" />
+                <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBorderBrush}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="#38342F" />
+                <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgCardBrush}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.45" />
@@ -436,7 +437,7 @@
                                     Width="2"
                                     Height="18"
                                     CornerRadius="1"
-                                    Background="#E5A93C"
+                                    Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}"
                                     HorizontalAlignment="Left"
                                     VerticalAlignment="Center"
                                     Visibility="Collapsed" />
@@ -448,13 +449,13 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="RootBorder" Property="Background" Value="#10EFE9DE" />
-                            <Setter Property="Foreground" Value="#EFE9DE" />
+                            <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
                         </Trigger>
                         <Trigger Property="Tag" Value="Active">
-                            <Setter TargetName="RootBorder" Property="Background" Value="#262421" />
-                            <Setter TargetName="RootBorder" Property="BorderBrush" Value="#18EFE9DE" />
+                            <Setter TargetName="RootBorder" Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}" />
+                            <Setter TargetName="RootBorder" Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}" />
                             <Setter TargetName="ActiveBar" Property="Visibility" Value="Visible" />
-                            <Setter Property="Foreground" Value="#EFE9DE" />
+                            <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
                             <Setter Property="FontWeight" Value="Medium" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -474,21 +475,21 @@
         <Setter Property="BorderBrush" Value="#1CEFE9DE" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#262421" />
-                <Setter Property="Foreground" Value="#EFE9DE" />
+                <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}" />
+                <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
             </Trigger>
             <Trigger Property="Tag" Value="Active">
-                <Setter Property="Background" Value="#262421" />
-                <Setter Property="BorderBrush" Value="#8CE5A93C" />
-                <Setter Property="Foreground" Value="#EFE9DE" />
+                <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}" />
+                <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentStrongBorderBrush}" />
+                <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
                 <Setter Property="FontWeight" Value="Medium" />
             </Trigger>
         </Style.Triggers>
     </Style>
 
     <Style x:Key="PosterCardButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="#1C1A18" />
-        <Setter Property="BorderBrush" Value="#14EFE9DE" />
+        <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgCardBrush}" />
+        <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="8" />
         <Setter Property="Cursor" Value="Hand" />
@@ -509,12 +510,12 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="CardBorder" Property="Background" Value="#24221F" />
-                            <Setter TargetName="CardBorder" Property="BorderBrush" Value="#30EFE9DE" />
+                            <Setter TargetName="CardBorder" Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgHoverBrush}" />
+                            <Setter TargetName="CardBorder" Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderStrongBrush}" />
                         </Trigger>
                         <Trigger Property="Tag" Value="Active">
-                            <Setter TargetName="CardBorder" Property="Background" Value="#262421" />
-                            <Setter TargetName="CardBorder" Property="BorderBrush" Value="#E5A93C" />
+                            <Setter TargetName="CardBorder" Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}" />
+                            <Setter TargetName="CardBorder" Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -532,8 +533,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
                     <Border x:Name="CardBorder"
-                            Background="#211F1C"
-                            BorderBrush="#14EFE9DE"
+                            Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgAltRowBrush}"
+                            BorderBrush="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}"
                             BorderThickness="1"
                             CornerRadius="8"
                             Padding="12">
@@ -541,12 +542,12 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="CardBorder" Property="Background" Value="#2A2723" />
-                            <Setter TargetName="CardBorder" Property="BorderBrush" Value="#2CEFE9DE" />
+                            <Setter TargetName="CardBorder" Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgHoverBrush}" />
+                            <Setter TargetName="CardBorder" Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderStrongBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="CardBorder" Property="Background" Value="#262421" />
-                            <Setter TargetName="CardBorder" Property="BorderBrush" Value="#E5A93C" />
+                            <Setter TargetName="CardBorder" Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}" />
+                            <Setter TargetName="CardBorder" Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -557,11 +558,11 @@
     <!-- ==================== INPUT CONTROLS (KẾ THỪA TỪ WPF-UI) ==================== -->
 
     <Style x:Key="ModernTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-        <Setter Property="Background" Value="#262421" />
-        <Setter Property="Foreground" Value="#EFE9DE" />
-        <Setter Property="CaretBrush" Value="#E5A93C" />
-        <Setter Property="SelectionBrush" Value="#55E5A93C" />
-        <Setter Property="BorderBrush" Value="#24EFE9DE" />
+        <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}" />
+        <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
+        <Setter Property="CaretBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}" />
+        <Setter Property="SelectionBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentSelectionBrush}" />
+        <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="12,0" />
         <Setter Property="MinHeight" Value="36" />
@@ -570,17 +571,17 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Style.Triggers>
             <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter Property="BorderBrush" Value="#B3E5A93C" />
+                <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentStrongBorderBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>
 
     <Style x:Key="SearchTextBoxStyle" TargetType="ui:TextBox" BasedOn="{StaticResource {x:Type ui:TextBox}}">
-        <Setter Property="Background" Value="#262421" />
-        <Setter Property="Foreground" Value="#EFE9DE" />
-        <Setter Property="CaretBrush" Value="#E5A93C" />
-        <Setter Property="SelectionBrush" Value="#55E5A93C" />
-        <Setter Property="BorderBrush" Value="#24EFE9DE" />
+        <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}" />
+        <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
+        <Setter Property="CaretBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}" />
+        <Setter Property="SelectionBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentSelectionBrush}" />
+        <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="8,0" />
         <Setter Property="Height" Value="36" />
@@ -591,17 +592,17 @@
         <Setter Property="ClearButtonEnabled" Value="True" />
         <Style.Triggers>
             <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter Property="BorderBrush" Value="#B3E5A93C" />
+                <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentStrongBorderBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>
 
     <Style x:Key="ModernPasswordBoxStyle" TargetType="PasswordBox" BasedOn="{StaticResource {x:Type PasswordBox}}">
-        <Setter Property="Background" Value="#262421" />
-        <Setter Property="Foreground" Value="#EFE9DE" />
-        <Setter Property="CaretBrush" Value="#E5A93C" />
-        <Setter Property="SelectionBrush" Value="#55E5A93C" />
-        <Setter Property="BorderBrush" Value="#24EFE9DE" />
+        <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}" />
+        <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
+        <Setter Property="CaretBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}" />
+        <Setter Property="SelectionBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentSelectionBrush}" />
+        <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="12,8" />
         <Setter Property="MinHeight" Value="36" />
@@ -609,22 +610,22 @@
         <Setter Property="FontSize" Value="13" />
         <Style.Triggers>
             <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter Property="BorderBrush" Value="#B3E5A93C" />
+                <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentStrongBorderBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>
 
     <Style x:Key="ModernCheckBoxStyle" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
-        <Setter Property="Foreground" Value="#EFE9DE" />
+        <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
         <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Cursor" Value="Hand" />
     </Style>
 
     <Style x:Key="ModernComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
-        <Setter Property="Background" Value="#262421" />
-        <Setter Property="Foreground" Value="#EFE9DE" />
-        <Setter Property="BorderBrush" Value="#24EFE9DE" />
+        <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}" />
+        <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="12,0" />
         <Setter Property="MinHeight" Value="36" />
@@ -637,14 +638,14 @@
     <!-- ==================== DATAGRID ==================== -->
 
     <Style x:Key="ModernDataGridStyle" TargetType="DataGrid">
-        <Setter Property="Background" Value="#1C1A18" />
-        <Setter Property="Foreground" Value="#EFE9DE" />
-        <Setter Property="TextElement.Foreground" Value="#EFE9DE" />
-        <Setter Property="BorderBrush" Value="#18EFE9DE" />
+        <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgCardBrush}" />
+        <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="RowBackground" Value="#1C1A18" />
-        <Setter Property="AlternatingRowBackground" Value="#201E1B" />
-        <Setter Property="HorizontalGridLinesBrush" Value="#12EFE9DE" />
+        <Setter Property="RowBackground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgCardBrush}" />
+        <Setter Property="AlternatingRowBackground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgAltRowBrush}" />
+        <Setter Property="HorizontalGridLinesBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}" />
         <Setter Property="VerticalGridLinesBrush" Value="Transparent" />
         <Setter Property="HeadersVisibility" Value="Column" />
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
@@ -658,12 +659,12 @@
         <Setter Property="ColumnHeaderStyle">
             <Setter.Value>
                 <Style TargetType="DataGridColumnHeader">
-                    <Setter Property="Background" Value="#161513" />
-                    <Setter Property="Foreground" Value="#948D82" />
+                    <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgBaseBrush}" />
+                    <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextMutedBrush}" />
                     <Setter Property="FontWeight" Value="Medium" />
                     <Setter Property="FontSize" Value="12" />
                     <Setter Property="Padding" Value="12,8" />
-                    <Setter Property="BorderBrush" Value="#18EFE9DE" />
+                    <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}" />
                     <Setter Property="BorderThickness" Value="0,0,0,1" />
                 </Style>
             </Setter.Value>
@@ -674,10 +675,10 @@
                     <Setter Property="Background" Value="{Binding RowBackground, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                     <Style.Triggers>
                         <Trigger Property="AlternationIndex" Value="1">
-                            <Setter Property="Background" Value="#201E1B" />
+                            <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgAltRowBrush}" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="#262421" />
+                            <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}" />
                         </Trigger>
                     </Style.Triggers>
                 </Style>
@@ -700,8 +701,8 @@
                     </Setter>
                     <Style.Triggers>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Background" Value="#2C2820" />
-                            <Setter Property="Foreground" Value="#EFE9DE" />
+                            <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgSelectedRowBrush}" />
+                            <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
                         </Trigger>
                     </Style.Triggers>
                 </Style>
@@ -717,12 +718,12 @@
         <Setter Property="ColumnHeaderStyle">
             <Setter.Value>
                 <Style TargetType="DataGridColumnHeader">
-                    <Setter Property="Background" Value="#161513" />
-                    <Setter Property="Foreground" Value="#948D82" />
+                    <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgBaseBrush}" />
+                    <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextMutedBrush}" />
                     <Setter Property="FontWeight" Value="Medium" />
                     <Setter Property="FontSize" Value="12" />
                     <Setter Property="Padding" Value="8,8" />
-                    <Setter Property="BorderBrush" Value="#18EFE9DE" />
+                    <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}" />
                     <Setter Property="BorderThickness" Value="0,0,0,1" />
                 </Style>
             </Setter.Value>
@@ -731,7 +732,7 @@
             <Setter.Value>
                 <Style TargetType="DataGridCell">
                     <Setter Property="FontSize" Value="12" />
-                    <Setter Property="Foreground" Value="#EFE9DE" />
+                    <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
                     <Setter Property="Padding" Value="8,6" />
                     <Setter Property="BorderThickness" Value="0" />
                     <Setter Property="FocusVisualStyle" Value="{StaticResource ControlFocusVisualStyle}" />
@@ -746,8 +747,8 @@
                     </Setter>
                     <Style.Triggers>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Background" Value="#2C2820" />
-                            <Setter Property="Foreground" Value="#EFE9DE" />
+                            <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgSelectedRowBrush}" />
+                            <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
                         </Trigger>
                     </Style.Triggers>
                 </Style>
@@ -770,13 +771,13 @@
     </Style>
 
     <Style x:Key="RightColumnHeaderStyle" TargetType="DataGridColumnHeader">
-        <Setter Property="Background" Value="#161513" />
-        <Setter Property="Foreground" Value="#948D82" />
+        <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgBaseBrush}" />
+        <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextMutedBrush}" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Padding" Value="8,8" />
         <Setter Property="HorizontalContentAlignment" Value="Right" />
-        <Setter Property="BorderBrush" Value="#18EFE9DE" />
+        <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
     </Style>
 
@@ -860,8 +861,8 @@
                 <Setter Property="Cursor" Value="Arrow" />
             </DataTrigger>
             <DataTrigger Binding="{Binding VisualState}" Value="Selected">
-                <Setter Property="Background" Value="#E5A93C" />
-                <Setter Property="BorderBrush" Value="#EFE9DE" />
+                <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}" />
+                <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
                 <Setter Property="BorderThickness" Value="1.5" />
                 <Setter Property="Foreground" Value="#12110F" />
                 <Setter Property="FontWeight" Value="SemiBold" />
@@ -871,7 +872,7 @@
                     <Condition Binding="{Binding VisualState}" Value="Selected" />
                     <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
                 </MultiDataTrigger.Conditions>
-                <Setter Property="Background" Value="#F0B954" />
+                <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentHoverBrush}" />
             </MultiDataTrigger>
         </Style.Triggers>
     </Style>

@@ -7,8 +7,30 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels.Admin;
 
+public sealed record WeeklyDayHeader(DateOnly Date, string ShortDay, string DateLabel, bool IsToday);
+
+public sealed record WeeklyShowtimeChip(
+    int ShowtimeId,
+    string TimeLabel,
+    string MovieTitle,
+    string Format,
+    string Status,
+    string OccupancyText,
+    bool IsOpenOrScheduled);
+
+public sealed record WeeklyRoomDayCell(
+    int RoomId,
+    DateOnly Date,
+    IReadOnlyList<WeeklyShowtimeChip> Chips);
+
+public sealed record WeeklyRoomRow(
+    int RoomId,
+    string RoomName,
+    string RoomTypeDisplay,
+    IReadOnlyList<WeeklyRoomDayCell> DayCells);
+
 /// <summary>
-/// ViewModel Quản lý Lịch chiếu cho vai trò Admin.
+/// ViewModel Quản lý Lịch chiếu cho vai trò Admin (hỗ trợ cả Danh sách và Lưới tuần 7 ngày × 4 phòng, tùy chỉnh giá cơ bản).
 /// </summary>
 public sealed partial class AdminShowtimesViewModel : ViewModelBase
 {
@@ -58,6 +80,21 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
     private string _formatText = "2D Phụ đề";
 
     [ObservableProperty]
+    private string _baseTicketPriceText = "80000";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsListView))]
+    [NotifyPropertyChangedFor(nameof(ListViewTag))]
+    [NotifyPropertyChangedFor(nameof(WeeklyViewTag))]
+    private bool _isWeeklyView;
+
+    [ObservableProperty]
+    private DateOnly _weekStartDate = GetMonday(DateTime.Today);
+
+    [ObservableProperty]
+    private string _weekRangeLabel = string.Empty;
+
+    [ObservableProperty]
     private SelectOption<string>? _selectedStatusOption;
 
     [ObservableProperty]
@@ -90,6 +127,12 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
     public ObservableCollection<ShowtimeRoomOption> RoomOptions { get; } = [];
     public ObservableCollection<SelectOption<string?>> DateFilterOptions { get; } = [];
     public ObservableCollection<SelectOption<int?>> RoomFilterOptions { get; } = [];
+    public ObservableCollection<WeeklyDayHeader> WeeklyDayHeaders { get; } = [];
+    public ObservableCollection<WeeklyRoomRow> WeeklyRoomRows { get; } = [];
+
+    public bool IsListView => !IsWeeklyView;
+    public string? ListViewTag => IsWeeklyView ? null : "Active";
+    public string? WeeklyViewTag => IsWeeklyView ? "Active" : null;
 
     public AdminShowtimeItem? SelectedShowtime
     {
@@ -136,6 +179,8 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
 
     partial void OnShowDateTextChanged(string value) { if (!_suppressFormSideEffects) UpdatePreviews(); }
     partial void OnStartTimeTextChanged(string value) { if (!_suppressFormSideEffects) UpdatePreviews(); }
+    partial void OnBaseTicketPriceTextChanged(string value) { if (!_suppressFormSideEffects) UpdatePreviews(); }
+    partial void OnWeekStartDateChanged(DateOnly value) => RebuildWeeklyGrid();
 
     public override void LoadData()
     {
@@ -146,6 +191,7 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
         _allShowtimes.AddRange(ShowtimeData.LoadAllShowtimes());
         RefreshDateFilters();
         ApplyFilter();
+        RebuildWeeklyGrid();
 
         if (editingId.HasValue && _allShowtimes.FirstOrDefault(s => s.ShowtimeId == editingId.Value) is { } matched)
         {
@@ -188,6 +234,41 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
     }
 
     public void ResetForm() => StartNewShowtime();
+
+    public void SetViewMode(bool weekly) => IsWeeklyView = weekly;
+    public void PreviousWeek() => WeekStartDate = WeekStartDate.AddDays(-7);
+    public void CurrentWeek() => WeekStartDate = GetMonday(DateTime.Today);
+    public void NextWeek() => WeekStartDate = WeekStartDate.AddDays(7);
+
+    public void SelectShowtimeFromGrid(int showtimeId)
+    {
+        AdminShowtimeItem? matched = _allShowtimes.FirstOrDefault(s => s.ShowtimeId == showtimeId);
+        if (matched is not null)
+        {
+            SelectedShowtime = matched;
+        }
+    }
+
+    public void StartNewShowtimeForSlot(int roomId, DateOnly date)
+    {
+        ClearMessages();
+        SelectedShowtime = null;
+        ResetFormFields();
+        _suppressFormSideEffects = true;
+        try
+        {
+            SelectedRoomOption = RoomOptions.FirstOrDefault(r => r.RoomId == roomId) ?? FirstActiveRoom();
+            ShowDateText = date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+            StartTimeText = "14:00";
+        }
+        finally
+        {
+            _suppressFormSideEffects = false;
+        }
+
+        UpdateSuggestedFormatIfNew();
+        UpdatePreviews();
+    }
 
     public void SaveShowtime()
     {
@@ -379,6 +460,7 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
             }
 
             FormatText = item.Format;
+            BaseTicketPriceText = item.BaseTicketPrice.ToString("0", CultureInfo.InvariantCulture);
             SelectedStatusOption = StatusOptions.FirstOrDefault(s => s.Value == item.Status) ?? StatusOptions[0];
         }
         finally
@@ -402,6 +484,7 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
             SelectedRoomOption = FirstActiveRoom();
             ShowDateText = DateTime.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
             StartTimeText = "14:00";
+            BaseTicketPriceText = ShowtimeData.StandardBaseTicketPrice.ToString("0", CultureInfo.InvariantCulture);
             SelectedStatusOption = StatusOptions[0];
         }
         finally
@@ -441,6 +524,12 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
             return false;
         }
 
+        if (!TryParseBasePrice(out decimal basePrice))
+        {
+            ErrorMessage = "Giá vé cơ bản phải là số nguyên hoặc số thập phân không âm (ví dụ: 80000 hoặc 95000).";
+            return false;
+        }
+
         DateTime startDt = showDate.ToDateTime(startTime);
         DateTime endDt = startDt.AddMinutes(SelectedMovieOption.DurationMinutes + CleanupBufferMinutes);
 
@@ -449,7 +538,7 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
             SelectedRoomOption.RoomId,
             startDt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
             endDt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
-            CurrentBasePrice(),
+            basePrice,
             format,
             SelectedStatusOption?.Value ?? nameof(ShowtimeStatus.OpenForSale),
             App.CurrentUser?.UserId ?? 1);
@@ -499,10 +588,77 @@ public sealed partial class AdminShowtimesViewModel : ViewModelBase
         }
     }
 
+    private bool TryParseBasePrice(out decimal price)
+    {
+        string raw = (BaseTicketPriceText ?? string.Empty).Trim().Replace(".", string.Empty).Replace(",", string.Empty);
+        if (decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal parsed) && parsed >= 0m)
+        {
+            price = Math.Round(parsed, 0, MidpointRounding.AwayFromZero);
+            return true;
+        }
+
+        price = ShowtimeData.StandardBaseTicketPrice;
+        return false;
+    }
+
     private decimal CurrentBasePrice()
-        => IsEditMode && SelectedShowtime is not null
+    {
+        if (TryParseBasePrice(out decimal parsed))
+        {
+            return parsed;
+        }
+
+        return IsEditMode && SelectedShowtime is not null
             ? SelectedShowtime.BaseTicketPrice
             : ShowtimeData.StandardBaseTicketPrice;
+    }
+
+    private static DateOnly GetMonday(DateTime date)
+    {
+        int diff = ((int)date.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
+        return DateOnly.FromDateTime(date.Date.AddDays(-diff));
+    }
+
+    private void RebuildWeeklyGrid()
+    {
+        DateOnly weekEnd = WeekStartDate.AddDays(6);
+        WeekRangeLabel = $"{WeekStartDate:dd/MM/yyyy} – {weekEnd:dd/MM/yyyy}";
+
+        WeeklyDayHeaders.Clear();
+        string[] dayNames = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+        DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+        for (int i = 0; i < 7; i++)
+        {
+            DateOnly d = WeekStartDate.AddDays(i);
+            WeeklyDayHeaders.Add(new WeeklyDayHeader(d, dayNames[i], d.ToString("dd/MM", CultureInfo.InvariantCulture), d == today));
+        }
+
+        WeeklyRoomRows.Clear();
+        foreach (ShowtimeRoomOption room in RoomOptions)
+        {
+            var cells = new List<WeeklyRoomDayCell>(7);
+            for (int i = 0; i < 7; i++)
+            {
+                DateOnly d = WeekStartDate.AddDays(i);
+                string dateSql = d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                List<WeeklyShowtimeChip> chips = _allShowtimes
+                    .Where(s => s.RoomId == room.RoomId && s.ShowDateSql == dateSql)
+                    .OrderBy(s => s.StartTimeSql, StringComparer.Ordinal)
+                    .Select(s => new WeeklyShowtimeChip(
+                        s.ShowtimeId,
+                        s.TimeRangeDisplay.Split('-')[0].Trim(),
+                        s.MovieTitle,
+                        s.Format,
+                        s.Status,
+                        s.OccupancyDisplay,
+                        s.Status is nameof(ShowtimeStatus.OpenForSale) or nameof(ShowtimeStatus.Scheduled)))
+                    .ToList();
+                cells.Add(new WeeklyRoomDayCell(room.RoomId, d, chips));
+            }
+
+            WeeklyRoomRows.Add(new WeeklyRoomRow(room.RoomId, room.Name, room.RoomTypeDisplay, cells));
+        }
+    }
 
     private ShowtimeMovieOption? FirstSchedulableMovie()
         => MovieOptions.FirstOrDefault(m => m.Status != nameof(MovieStatus.Ended)) ?? MovieOptions.FirstOrDefault();

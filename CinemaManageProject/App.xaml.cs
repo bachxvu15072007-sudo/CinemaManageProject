@@ -1,11 +1,11 @@
-﻿using System.Runtime.InteropServices;
+﻿using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
-using System.Windows.Media;
 using CinemaManageProject.Data;
+using CinemaManageProject.Helpers;
 using CinemaManageProject.Models;
 using CinemaManageProject.Views;
-using Wpf.Ui.Appearance;
 
 namespace CinemaManageProject;
 
@@ -36,6 +36,11 @@ public partial class App : Application
 
         if (profile is not null)
         {
+            DateOnly? dob = !string.IsNullOrWhiteSpace(profile.DateOfBirthSql)
+                && DateOnly.TryParseExact(profile.DateOfBirthSql, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateOnly parsedDob)
+                ? parsedDob
+                : null;
+
             CurrentUser.CustomerProfile = new Customer
             {
                 CustomerId = profile.CustomerId,
@@ -43,6 +48,7 @@ public partial class App : Application
                 FullName = profile.FullName,
                 Phone = profile.Phone,
                 Email = profile.Email,
+                DateOfBirth = dob,
                 LoyaltyPoints = profile.LoyaltyPoints,
                 TotalSpent = profile.TotalSpent,
                 Tier = Enum.TryParse(profile.Tier, true, out CustomerTier tier) ? tier : CustomerTier.Member
@@ -55,8 +61,64 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        ApplicationAccentColorManager.Apply(Color.FromRgb(0xE5, 0xA9, 0x3C), ApplicationTheme.Dark);
+        if (TryHandleCliCommands(e.Args, out int exitCode))
+        {
+            Shutdown(exitCode);
+            return;
+        }
+
+        DatabaseHelper.EnsureDatabaseExists();
+        ThemeHelper.InitializeSavedTheme();
         ShowLoginWindow();
+    }
+
+    private static bool TryHandleCliCommands(string[] args, out int exitCode)
+    {
+        exitCode = 0;
+        if (!args.Any(a => string.Equals(a, "--rebuild-db", StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        try
+        {
+            bool schemaOnly = args.Any(a => string.Equals(a, "--schema-only", StringComparison.OrdinalIgnoreCase));
+            string dbDir = Path.Combine(AppContext.BaseDirectory, "Database");
+
+            string targetDb = ReadArgValue(args, "--db-path") ?? DatabaseHelper.DatabaseFilePath;
+            string schemaPath = ReadArgValue(args, "--schema") ?? Path.Combine(dbDir, "CinemaManageDB.sql");
+            string? seedPath = schemaOnly ? null : ReadArgValue(args, "--seed") ?? Path.Combine(dbDir, "SeedData.sql");
+
+            if (File.Exists(schemaPath))
+            {
+                DatabaseHelper.RebuildDatabase(targetDb, schemaPath, seedPath);
+            }
+            else if (!DatabaseHelper.TryRebuildFromEmbeddedResources(targetDb, schemaOnly))
+            {
+                exitCode = 1;
+            }
+            return true;
+        }
+        catch
+        {
+            exitCode = 1;
+            return true;
+        }
+    }
+
+    private static string? ReadArgValue(string[] args, string prefix)
+    {
+        string key = prefix + "=";
+        foreach (string arg in args)
+        {
+            if (arg.StartsWith(key, StringComparison.OrdinalIgnoreCase))
+            {
+                string value = arg[key.Length..].Trim().Trim('"');
+                return string.IsNullOrWhiteSpace(value) ? null : value;
+            }
+        }
+
+        return null;
     }
 
     public void ShowLoginWindow()
@@ -78,64 +140,74 @@ public partial class App : Application
     public void CompleteLogin()
     {
         _isSwitching = true;
-
-        var main = new Views.MainWindow();
-        main.Closed += (_, _) =>
+        try
         {
-            if (!_isSwitching)
+            var main = new Views.MainWindow();
+            main.Closed += (_, _) =>
             {
-                Shutdown();
-            }
-        };
+                if (!_isSwitching)
+                {
+                    Shutdown();
+                }
+            };
 
-        _mainWindow = main;
-        MainWindow = main;
-        main.Show();
+            _mainWindow = main;
+            MainWindow = main;
+            main.Show();
 
-        LoginWindow? oldLogin = _loginWindow;
-        _loginWindow = null;
-        oldLogin?.Close();
-
-        _isSwitching = false;
+            LoginWindow? oldLogin = _loginWindow;
+            _loginWindow = null;
+            oldLogin?.Close();
+        }
+        finally
+        {
+            _isSwitching = false;
+        }
     }
 
     public void Logout()
     {
         _isSwitching = true;
-        CurrentUser = null;
+        try
+        {
+            CurrentUser = null;
 
-        ShowLoginWindow();
+            ShowLoginWindow();
 
-        Views.MainWindow? oldMain = _mainWindow;
-        _mainWindow = null;
-        oldMain?.Close();
-
-        _isSwitching = false;
+            Views.MainWindow? oldMain = _mainWindow;
+            _mainWindow = null;
+            oldMain?.Close();
+        }
+        finally
+        {
+            _isSwitching = false;
+        }
     }
 
     /// <summary>
-    /// Bật thanh tiêu đề tối thuần Windows 10/11 (DWM) cho Window chuẩn mà không dùng WindowChrome/FluentWindow.
+    /// Bật thanh tiêu đề tối thuần Windows 10/11 (DWM) cho Window chuẩn và tự cập nhật theo chủ đề 4 mùa / Nguyên bản.
     /// </summary>
     public static void ApplyDarkTitleBar(Window window)
     {
-        window.SourceInitialized += (_, _) =>
+        window.SourceInitialized += (_, _) => RefreshWindowDarkTitleBar(window);
+    }
+
+    public static void RefreshWindowDarkTitleBar(Window window)
+    {
+        nint hwnd = new WindowInteropHelper(window).Handle;
+        if (hwnd == nint.Zero)
         {
-            nint hwnd = new WindowInteropHelper(window).Handle;
-            if (hwnd == nint.Zero)
-            {
-                return;
-            }
+            return;
+        }
 
-            int useDarkMode = 1;
-            _ = DwmSetWindowAttribute(hwnd, 20, ref useDarkMode, sizeof(int));
+        int useDarkMode = 1;
+        _ = DwmSetWindowAttribute(hwnd, 20, ref useDarkMode, sizeof(int));
 
-            // COLORREF (0x00BBGGRR) cho màu nền #12110F và viền #2B2926 (Warm Charcoal) trên Windows 11
-            int captionColor = 0x000F1112;
-            _ = DwmSetWindowAttribute(hwnd, 35, ref captionColor, sizeof(int));
+        int captionColor = ThemeHelper.Palette.DwmCaptionColorRef;
+        _ = DwmSetWindowAttribute(hwnd, 35, ref captionColor, sizeof(int));
 
-            int borderColor = 0x0026292B;
-            _ = DwmSetWindowAttribute(hwnd, 34, ref borderColor, sizeof(int));
-        };
+        int borderColor = ThemeHelper.Palette.DwmBorderColorRef;
+        _ = DwmSetWindowAttribute(hwnd, 34, ref borderColor, sizeof(int));
     }
 
     [DllImport("dwmapi.dll")]

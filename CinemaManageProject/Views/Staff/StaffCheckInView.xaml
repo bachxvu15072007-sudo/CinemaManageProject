@@ -194,6 +194,53 @@
                                 </TextBlock>
                             </StackPanel>
                         </Grid>
+
+                        <!-- ĐỔI GHẾ CÙNG HẠNG & HỦY VÉ TẠI QUẦY -->
+                        <Border Visibility="{Binding CanConfirmCheckIn, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
+                                BorderBrush="#24EFE9DE"
+                                BorderThickness="0,1,0,0"
+                                Margin="0,14,0,0"
+                                Padding="0,12,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="220" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0"
+                                           Text="Đổi ghế cùng hạng:"
+                                           FontSize="12"
+                                           Foreground="#AAA398"
+                                           VerticalAlignment="Center" />
+                                <ComboBox Grid.Column="2"
+                                          Style="{StaticResource ModernComboBoxStyle}"
+                                          Height="32"
+                                          MinHeight="32"
+                                          FontSize="12"
+                                          ItemsSource="{Binding AvailableSwapSeats}"
+                                          SelectedItem="{Binding SelectedSwapSeat, Mode=TwoWay}"
+                                          DisplayMemberPath="DisplayText" />
+                                <Button Grid.Column="4"
+                                        Content="Đổi ghế"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Height="32"
+                                        MinHeight="32"
+                                        Padding="14,0"
+                                        IsEnabled="{Binding CanSwapSeat}"
+                                        Click="OnSwapSeatClick" />
+                                <Button Grid.Column="6"
+                                        Content="Hủy vé tại quầy"
+                                        Style="{StaticResource DangerButtonStyle}"
+                                        Height="32"
+                                        MinHeight="32"
+                                        Padding="14,0"
+                                        Click="OnCancelTicketByStaffClick" />
+                            </Grid>
+                        </Border>
                     </StackPanel>
                 </Border>
             </StackPanel>

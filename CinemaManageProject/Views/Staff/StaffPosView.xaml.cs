@@ -49,6 +49,14 @@ public partial class StaffPosView : UserControl
     private void OnLookupCustomerClick(object sender, RoutedEventArgs e)
         => ViewModel?.LookupCustomer();
 
+    private void OnCustomerPhoneKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            ViewModel?.LookupCustomer();
+        }
+    }
+
     private void OnClearCustomerClick(object sender, RoutedEventArgs e)
         => ViewModel?.ClearCustomer();
 
@@ -69,4 +77,20 @@ public partial class StaffPosView : UserControl
 
     private void OnCompleteSaleClick(object sender, RoutedEventArgs e)
         => ViewModel?.CompleteSale();
+
+    private void OnPrintLastReceiptClick(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel?.LastReceiptData is not { } receipt)
+        {
+            return;
+        }
+
+        var doc = TicketPrintHelper.BuildPosReceiptAndTicketsDocument(receipt);
+        PrintPreviewWindow.ShowPreview(
+            Window.GetWindow(this),
+            doc,
+            $"Hóa đơn & Cuống vé {receipt.OrderCode}",
+            $"{receipt.Tickets.Count} vé kèm mã QR check-in · {receipt.CustomerDisplay}",
+            $"HoaDon_{receipt.OrderCode}");
+    }
 }

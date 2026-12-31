@@ -51,6 +51,17 @@ public sealed partial class AdminOrdersViewModel : ViewModelBase
     private bool _isResetting;
     private bool _suppressOrderTickets;
 
+    private decimal _filteredRevenue;
+    private decimal _globalRevenue;
+    private decimal _todayRevenue;
+    private decimal _counterRevenue;
+    private int _counterEffectiveCount;
+    private decimal _selfServiceRevenue;
+    private int _selfServiceEffectiveCount;
+    private int _effectiveTicketsCount;
+    private int _cancelledCount;
+    private decimal _cancelledAmount;
+
     [ObservableProperty]
     private string _searchKeyword = string.Empty;
 
@@ -96,6 +107,21 @@ public sealed partial class AdminOrdersViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _resultCountText = "0 hóa đơn";
+
+    [ObservableProperty]
+    private string _dailyChartSubtitleText = "Chưa có dữ liệu doanh thu theo ngày";
+
+    [ObservableProperty]
+    private string _dailyChartMaxAxisText = "0đ";
+
+    [ObservableProperty]
+    private string _dailyChartMidAxisText = "0đ";
+
+    [ObservableProperty]
+    private string _donutCenterRevenueText = "0đ";
+
+    [ObservableProperty]
+    private string _donutCenterOrdersText = "0 đơn";
 
     public AdminOrdersViewModel()
     {
@@ -148,11 +174,37 @@ public sealed partial class AdminOrdersViewModel : ViewModelBase
     public ObservableCollection<OrderTicketDetailRow> SelectedOrderTickets { get; } = [];
     public ObservableCollection<PaymentBreakdownRow> PaymentBreakdowns { get; } = [];
     public ObservableCollection<MovieRevenueRow> MovieRevenues { get; } = [];
+    public ObservableCollection<DailyRevenueChartItem> DailyRevenueBars { get; } = [];
+    public ObservableCollection<DonutChartSliceItem> PaymentDonutSlices { get; } = [];
 
     public bool HasSelectedOrder => SelectedOrder is not null;
     public bool HasNoOrders => Orders.Count == 0;
     public bool HasNoSelectedOrderTickets => SelectedOrderTickets.Count == 0;
     public bool HasNoMovieRevenues => MovieRevenues.Count == 0;
+    public bool HasNoDailyRevenueChart => DailyRevenueBars.Count == 0;
+    public bool HasNoPaymentDonut => !PaymentDonutSlices.Any(s => s.RevenueAmount > 0m);
+
+    public string CurrentFilterSummaryText
+    {
+        get
+        {
+            List<string> parts =
+            [
+                SelectedDateRangeOption?.Label ?? "Tất cả thời gian",
+                SelectedChannelFilterOption?.Label ?? "Tất cả kênh",
+                SelectedPaymentFilterOption?.Label ?? "Tất cả PTTT",
+                SelectedStatusFilterOption?.Label ?? "Tất cả trạng thái"
+            ];
+
+            string kw = (SearchKeyword ?? string.Empty).Trim();
+            if (!string.IsNullOrEmpty(kw))
+            {
+                parts.Add($"Từ khóa: \"{kw}\"");
+            }
+
+            return string.Join(" · ", parts);
+        }
+    }
 
     partial void OnSearchKeywordChanged(string value)
     {
@@ -281,6 +333,7 @@ public sealed partial class AdminOrdersViewModel : ViewModelBase
         UpdateKpis(filtered, today);
         UpdatePaymentBreakdowns(filtered);
         UpdateMovieRevenues(filtered);
+        UpdateCharts(filtered);
 
         AdminOrderSummaryRow? nextSelected = previousOrderId.HasValue
             ? Orders.FirstOrDefault(o => o.OrderId == previousOrderId.Value)
@@ -349,6 +402,17 @@ public sealed partial class AdminOrdersViewModel : ViewModelBase
             }
         }
 
+        _globalRevenue = globalRevenue;
+        _todayRevenue = todayRevenue;
+        _filteredRevenue = filteredRevenue;
+        _counterRevenue = counterRevenue;
+        _counterEffectiveCount = counterEffectiveCount;
+        _selfServiceRevenue = selfServiceRevenue;
+        _selfServiceEffectiveCount = selfServiceEffectiveCount;
+        _effectiveTicketsCount = effectiveTicketsCount;
+        _cancelledCount = cancelledCount;
+        _cancelledAmount = cancelledAmount;
+
         FilteredRevenueText = FormatHelper.FormatVnd(filteredRevenue);
         CounterRevenueText = FormatHelper.FormatVnd(counterRevenue);
         CounterOrdersSubText = $"{counterEffectiveCount} đơn hiệu lực";
@@ -356,6 +420,153 @@ public sealed partial class AdminOrdersViewModel : ViewModelBase
         SelfServiceOrdersSubText = $"{selfServiceEffectiveCount} đơn hiệu lực";
         FilteredOrdersTicketsText = $"{filtered.Count} đơn • {effectiveTicketsCount} vé hiệu lực";
         CancelledOrdersSubText = $"{cancelledCount} đơn hủy ({FormatHelper.FormatVnd(cancelledAmount)})";
+    }
+
+    public RevenueReportSnapshot BuildRevenueReportSnapshot()
+    {
+        List<RevenueReportPaymentRow> payRows = PaymentBreakdowns
+            .Select(p => new RevenueReportPaymentRow(p.MethodLabel, p.OrderCount, p.RevenueAmount, p.ShareRatio))
+            .ToList();
+
+        List<RevenueReportDailyRow> dailyRows = DailyRevenueBars
+            .Select(d => new RevenueReportDailyRow(d.FullDateLabel, d.OrderCount, d.RevenueAmount))
+            .ToList();
+
+        List<RevenueReportMovieRow> movieRows = MovieRevenues
+            .Select(m => new RevenueReportMovieRow(m.MovieTitle, m.TicketCount, m.RevenueAmount, m.ShareText))
+            .ToList();
+
+        return new RevenueReportSnapshot(
+            GeneratedAt: DateTime.Now,
+            FilterSummary: CurrentFilterSummaryText,
+            FilteredRevenue: _filteredRevenue,
+            GlobalRevenue: _globalRevenue,
+            TodayRevenue: _todayRevenue,
+            CounterRevenue: _counterRevenue,
+            CounterOrdersCount: _counterEffectiveCount,
+            SelfServiceRevenue: _selfServiceRevenue,
+            SelfServiceOrdersCount: _selfServiceEffectiveCount,
+            TotalFilteredOrders: Orders.Count,
+            EffectiveTicketsCount: _effectiveTicketsCount,
+            CancelledOrdersCount: _cancelledCount,
+            CancelledAmount: _cancelledAmount,
+            PaymentBreakdowns: payRows,
+            DailyRevenues: dailyRows,
+            MovieRevenues: movieRows,
+            Orders: Orders.ToList());
+    }
+
+    public PrintableReceiptData? BuildSelectedOrderReceipt()
+    {
+        if (SelectedOrder is null)
+        {
+            return null;
+        }
+
+        AdminOrderSummaryRow order = SelectedOrder;
+        List<PrintableTicketData> tickets = SelectedOrderTickets
+            .Select(t => new PrintableTicketData(
+                TicketCode: t.TicketCode,
+                OrderCode: order.OrderCode,
+                MovieTitle: t.MovieTitle,
+                AgeRating: "—",
+                RoomName: t.RoomName,
+                Format: "Suất chiếu rạp",
+                SeatCode: t.SeatCode,
+                SeatTypeDisplay: "Ghế rạp",
+                StartTimeDisplay: t.ShowtimeDisplay,
+                UnitPrice: t.UnitPrice,
+                PaymentDisplay: order.PaymentDisplay,
+                ChannelDisplay: order.BookingChannelDisplay,
+                CustomerName: order.CustomerName,
+                StatusDisplay: t.StatusDisplay))
+            .ToList();
+
+        return new PrintableReceiptData(
+            OrderCode: order.OrderCode,
+            CreatedAtDisplay: order.CreatedAtDisplay,
+            StaffDisplay: order.StaffDisplay,
+            CustomerDisplay: order.CustomerId.HasValue ? $"{order.CustomerName} ({order.CustomerPhone})" : order.CustomerName,
+            PaymentDisplay: order.PaymentDisplay,
+            ChannelDisplay: order.BookingChannelDisplay,
+            StatusDisplay: order.StatusDisplay,
+            SubTotalAmount: order.SubTotalAmount,
+            PointsUsed: order.PointsUsed,
+            DiscountAmount: order.DiscountAmount,
+            TotalAmount: order.TotalAmount,
+            IsCashPayment: order.HasCashDetails,
+            CashReceived: order.CashReceived,
+            ChangeAmount: order.ChangeAmount,
+            Note: string.Equals(order.NoteText, "Không có ghi chú", StringComparison.Ordinal) ? null : order.NoteText,
+            Tickets: tickets);
+    }
+
+    public void SetFeedbackMessage(string? successMessage = null, string? errorMessage = null)
+    {
+        SuccessMessage = successMessage;
+        ErrorMessage = errorMessage;
+    }
+
+    private void UpdateCharts(List<AdminOrderSummaryRow> filtered)
+    {
+        List<(DateOnly Date, decimal Amount)> datedOrders = [];
+        int effectiveOrderCount = 0;
+        decimal effectiveTotal = 0m;
+
+        foreach (AdminOrderSummaryRow order in filtered)
+        {
+            if (!order.IsRevenueEffective)
+            {
+                continue;
+            }
+
+            effectiveOrderCount++;
+            effectiveTotal += order.TotalAmount;
+
+            if (TryParseSqlDate(order.CreatedAtSql, out DateTime parsed))
+            {
+                datedOrders.Add((DateOnly.FromDateTime(parsed), order.TotalAmount));
+            }
+        }
+
+        List<DailyRevenueChartItem> bars = ChartGeometryHelper.BuildDailyRevenueBars(
+            datedOrders,
+            out decimal maxDaily,
+            out int totalDays,
+            peakBarColorHex: ThemeHelper.Palette.AccentHex);
+
+        DailyRevenueBars.Clear();
+        foreach (DailyRevenueChartItem bar in bars)
+        {
+            DailyRevenueBars.Add(bar);
+        }
+
+        DailyChartMaxAxisText = ChartGeometryHelper.FormatCompactVnd(maxDaily);
+        DailyChartMidAxisText = ChartGeometryHelper.FormatCompactVnd(maxDaily / 2m);
+
+        DailyRevenueChartItem? peak = bars.FirstOrDefault(b => b.IsPeak);
+        DailyChartSubtitleText = peak is null
+            ? "Không có hóa đơn hiệu lực trong khoảng lọc hiện tại"
+            : totalDays > ChartGeometryHelper.MaxVisibleDailyBars
+                ? $"{bars.Count}/{totalDays} ngày gần nhất • Cao nhất: {peak.ShortDateLabel} ({peak.RevenueText})"
+                : $"{bars.Count} ngày có doanh thu • Cao nhất: {peak.ShortDateLabel} ({peak.RevenueText})";
+
+        List<DonutChartSliceItem> slices = ChartGeometryHelper.BuildPaymentDonutSlices(
+            PaymentBreakdowns
+                .Select(p => (p.MethodKey, p.MethodLabel, p.OrderCount, p.RevenueAmount, p.ShareText, p.ShareRatio))
+                .ToList());
+
+        PaymentDonutSlices.Clear();
+        foreach (DonutChartSliceItem slice in slices)
+        {
+            PaymentDonutSlices.Add(slice);
+        }
+
+        DonutCenterRevenueText = ChartGeometryHelper.FormatCompactVnd(effectiveTotal);
+        DonutCenterOrdersText = $"{effectiveOrderCount} đơn";
+
+        OnPropertyChanged(nameof(HasNoDailyRevenueChart));
+        OnPropertyChanged(nameof(HasNoPaymentDonut));
     }
 
     private void UpdatePaymentBreakdowns(List<AdminOrderSummaryRow> filtered)

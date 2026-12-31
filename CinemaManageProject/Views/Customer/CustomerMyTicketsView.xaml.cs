@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using CinemaManageProject.Helpers;
 using CinemaManageProject.Models;
 using CinemaManageProject.ViewModels.Customer;
 
@@ -18,6 +19,22 @@ public partial class CustomerMyTicketsView : UserControl
     private void OnFilterBookedClick(object sender, RoutedEventArgs e) => ViewModel?.SetStatusFilter(nameof(TicketStatus.Booked));
     private void OnFilterCheckedInClick(object sender, RoutedEventArgs e) => ViewModel?.SetStatusFilter(nameof(TicketStatus.CheckedIn));
     private void OnFilterCancelledClick(object sender, RoutedEventArgs e) => ViewModel?.SetStatusFilter(nameof(TicketStatus.Cancelled));
+
+    private void OnPrintTicketClick(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel?.BuildSelectedTicketPrintData() is not { } ticket)
+        {
+            return;
+        }
+
+        var doc = TicketPrintHelper.BuildSingleTicketDocument(ticket);
+        PrintPreviewWindow.ShowPreview(
+            Window.GetWindow(this),
+            doc,
+            $"Cuống vé điện tử {ticket.TicketCode}",
+            $"{ticket.MovieTitle} · {ticket.RoomName} · Ghế {ticket.SeatCode}",
+            $"Ve_{ticket.TicketCode}");
+    }
 
     private void OnCancelTicketClick(object sender, RoutedEventArgs e)
     {

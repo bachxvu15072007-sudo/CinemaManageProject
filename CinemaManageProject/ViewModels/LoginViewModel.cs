@@ -1,15 +1,28 @@
+using System.Windows.Media;
 using CinemaManageProject.Data;
+using CinemaManageProject.Helpers;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CinemaManageProject.ViewModels;
 
+public sealed record LoginFeaturedPoster(
+    string Title,
+    string AgeRating,
+    string DurationText,
+    ImageSource? PosterImage)
+{
+    public bool HasPoster => PosterImage is not null;
+}
+
 /// <summary>
-/// ViewModel cho LoginWindow: đăng nhập theo Users và đăng ký tài khoản Customer mới.
+/// ViewModel cho LoginWindow: đăng nhập theo Users, đăng ký hội viên, chọn nhanh 5 giao diện và xem poster nổi bật.
 /// </summary>
 public sealed partial class LoginViewModel : ViewModelBase
 {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLoginMode))]
+    [NotifyPropertyChangedFor(nameof(LoginTabTag))]
+    [NotifyPropertyChangedFor(nameof(RegisterTabTag))]
     private bool _isRegisterMode;
 
     [ObservableProperty]
@@ -27,18 +40,94 @@ public sealed partial class LoginViewModel : ViewModelBase
     [ObservableProperty]
     private string _regEmail = string.Empty;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPasswordHidden))]
+    private bool _isPasswordVisible;
+
+    [ObservableProperty]
+    private CinemaThemeOption _selectedThemeOption = ThemeHelper.GetOption(ThemeHelper.Palette.CurrentThemeId);
+
+    [ObservableProperty]
+    private string _theaterStatsText = "4 phòng chiếu · 354 ghế · Đặt vé trực tuyến";
+
+    [ObservableProperty]
+    private LoginFeaturedPoster? _heroCenterPoster;
+
+    [ObservableProperty]
+    private LoginFeaturedPoster? _heroLeftPoster;
+
+    [ObservableProperty]
+    private LoginFeaturedPoster? _heroRightPoster;
+
+    [ObservableProperty]
+    private bool _hasFeaturedPosters;
+
+    public IReadOnlyList<CinemaThemeOption> ThemeOptions => ThemeHelper.ThemeOptions;
+
+    public bool IsLoginMode => !IsRegisterMode;
+    public bool IsPasswordHidden => !IsPasswordVisible;
+    public string LoginTabTag => IsRegisterMode ? "Inactive" : "Active";
+    public string RegisterTabTag => IsRegisterMode ? "Active" : "Inactive";
+
+    public string SpringTag => ThemeHelper.Palette.CurrentThemeId == CinemaThemeId.Spring ? "Active" : "Inactive";
+    public string SummerTag => ThemeHelper.Palette.CurrentThemeId == CinemaThemeId.Summer ? "Active" : "Inactive";
+    public string AutumnTag => ThemeHelper.Palette.CurrentThemeId == CinemaThemeId.Autumn ? "Active" : "Inactive";
+    public string WinterTag => ThemeHelper.Palette.CurrentThemeId == CinemaThemeId.Winter ? "Active" : "Inactive";
+    public string OriginalTag => ThemeHelper.Palette.CurrentThemeId == CinemaThemeId.Original ? "Active" : "Inactive";
+
     public event Action? LoginSucceeded;
     public event Action<string>? DemoPasswordRequested;
     public event Action? ModeSwitched;
 
-    public bool IsLoginMode => !IsRegisterMode;
-
-    public void ToggleMode()
+    public LoginViewModel()
     {
+        LoadHeroShowcase();
+    }
+
+    partial void OnSelectedThemeOptionChanged(CinemaThemeOption value)
+    {
+        if (value is not null && ThemeHelper.Palette.CurrentThemeId != value.Id)
+        {
+            ThemeHelper.ApplyTheme(value.Id);
+        }
+
+        NotifyThemeTagsChanged();
+    }
+
+    public void SelectTheme(CinemaThemeId themeId)
+    {
+        SelectedThemeOption = ThemeHelper.GetOption(themeId);
+        if (ThemeHelper.Palette.CurrentThemeId != themeId)
+        {
+            ThemeHelper.ApplyTheme(themeId);
+        }
+
+        NotifyThemeTagsChanged();
+    }
+
+    public void RefreshThemeState()
+    {
+        SelectedThemeOption = ThemeHelper.GetOption(ThemeHelper.Palette.CurrentThemeId);
+        NotifyThemeTagsChanged();
+    }
+
+    public void SetMode(bool registerMode)
+    {
+        if (IsRegisterMode == registerMode)
+        {
+            return;
+        }
+
         ErrorMessage = null;
-        IsRegisterMode = !IsRegisterMode;
+        IsRegisterMode = registerMode;
         ModeSwitched?.Invoke();
     }
+
+    public void ToggleMode()
+        => SetMode(!IsRegisterMode);
+
+    public void TogglePasswordVisibility()
+        => IsPasswordVisible = !IsPasswordVisible;
 
     public void Login(string password)
     {
@@ -117,5 +206,65 @@ public sealed partial class LoginViewModel : ViewModelBase
 
         Username = user;
         DemoPasswordRequested?.Invoke(pass);
+    }
+
+    private void NotifyThemeTagsChanged()
+    {
+        OnPropertyChanged(nameof(SpringTag));
+        OnPropertyChanged(nameof(SummerTag));
+        OnPropertyChanged(nameof(AutumnTag));
+        OnPropertyChanged(nameof(WinterTag));
+        OnPropertyChanged(nameof(OriginalTag));
+    }
+
+    private void LoadHeroShowcase()
+    {
+        try
+        {
+            List<AdminRoomRow> rooms = RoomData.LoadAllRooms();
+            List<AdminMovieRow> movies = MovieData.LoadAllMovies();
+
+            int activeRooms = rooms.Count(r => r.IsActive);
+            int totalSeats = rooms.Sum(r => r.TotalSeats);
+            int nowShowingCount = movies.Count(m => string.Equals(m.Status, "NowShowing", StringComparison.OrdinalIgnoreCase));
+
+            if (activeRooms > 0 || nowShowingCount > 0)
+            {
+                TheaterStatsText = $"{activeRooms} phòng chiếu · {totalSeats} ghế · {nowShowingCount} phim đang chiếu";
+            }
+
+            List<LoginFeaturedPoster> featured = movies
+                .Where(m => string.Equals(m.Status, "NowShowing", StringComparison.OrdinalIgnoreCase))
+                .Concat(movies.Where(m => !string.Equals(m.Status, "NowShowing", StringComparison.OrdinalIgnoreCase)))
+                .Select(m => new LoginFeaturedPoster(
+                    m.Title,
+                    m.AgeRatingText,
+                    m.DurationText,
+                    PosterHelper.TryLoadPoster(m.PosterPath)))
+                .Where(p => p.HasPoster)
+                .Take(3)
+                .ToList();
+
+            if (featured.Count >= 1)
+            {
+                HeroCenterPoster = featured[0];
+                HasFeaturedPosters = true;
+            }
+
+            if (featured.Count >= 2)
+            {
+                HeroLeftPoster = featured[1];
+            }
+
+            if (featured.Count >= 3)
+            {
+                HeroRightPoster = featured[2];
+            }
+        }
+        catch
+        {
+            // Bỏ qua lỗi nạp poster/thống kê khi CSDL chưa sẵn sàng hoặc chạy unit test.
+            HasFeaturedPosters = false;
+        }
     }
 }

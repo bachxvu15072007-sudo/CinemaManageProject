@@ -79,7 +79,7 @@ public static class CustomerData
     public static Customer? LoadCustomerProfile(SqliteConnection conn, int userId)
     {
         const string sql = """
-            SELECT CustomerId, UserId, FullName, Phone, Email, LoyaltyPoints, TotalSpent, Tier
+            SELECT CustomerId, UserId, FullName, Phone, Email, DateOfBirth, LoyaltyPoints, TotalSpent, Tier
             FROM Customers
             WHERE UserId = @uid
             LIMIT 1;
@@ -161,6 +161,11 @@ public static class CustomerData
         if (UserData.ValidatePhone(cleanPhone) is string phoneErr)
         {
             return new CounterCustomerSaveResult(false, 0, phoneErr);
+        }
+
+        if (UserData.ValidateEmail(cleanEmail) is string emailErr)
+        {
+            return new CounterCustomerSaveResult(false, 0, emailErr);
         }
 
         if (cleanDob is not null)

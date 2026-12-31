@@ -2,212 +2,557 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:helpers="clr-namespace:CinemaManageProject.Helpers"
+        xmlns:controls="clr-namespace:CinemaManageProject.Views.Controls"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Style="{StaticResource CinemaWindowStyle}"
         Title="CINEVERSE CINEMA — Đăng nhập"
-        Width="448"
-        SizeToContent="Height"
-        MinHeight="520"
+        Width="920"
+        Height="610"
         ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen">
 
-    <StackPanel Margin="24">
-        <!-- HEADER LOGO -->
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,20">
-            <Border Background="#262421"
-                    BorderBrush="#4DE5A93C"
-                    BorderThickness="1"
-                    Width="36" Height="36"
-                    CornerRadius="8"
-                    Margin="0,0,12,0">
-                <ui:SymbolIcon Symbol="MoviesAndTv24"
-                               FontSize="16"
-                               Foreground="#E5A93C"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center" />
-            </Border>
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="CINEVERSE CINEMA"
-                           FontSize="15"
-                           FontWeight="SemiBold"
-                           Foreground="#EFE9DE" />
-                <TextBlock Text="Quản lý rạp chiếu và đặt vé"
-                           Style="{StaticResource MutedCaptionTextStyle}"
-                           Margin="0,2,0,0" />
-            </StackPanel>
-        </StackPanel>
+    <Window.Resources>
+        <Style x:Key="ThemePillButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextSecondaryBrush}" />
+            <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgCardBrush}" />
+            <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="15"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="Tag" Value="Active">
+                                <Setter TargetName="Bd" Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentSoftBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentStrongBorderBrush}" />
+                                <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-        <!-- CARD CHÍNH -->
-        <Border Style="{StaticResource CardBorderStyle}" Padding="24">
-            <StackPanel>
-                <!-- THÔNG BÁO LỖI -->
-                <Border Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"
-                        Style="{StaticResource ErrorBannerBorderStyle}"
-                        Margin="0,0,0,16">
-                    <TextBlock Text="{Binding ErrorMessage}"
-                               Foreground="#F5B4B6"
-                               FontSize="12"
-                               TextWrapping="Wrap" />
-                </Border>
+        <Style x:Key="AuthTabButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextMutedBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="8"
+                                Padding="12,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="Tag" Value="Active">
+                                <Setter TargetName="Bd" Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgCardBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBorderBrush}" />
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="1" />
+                                <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-                <!-- FORM ĐĂNG NHẬP -->
-                <StackPanel Visibility="{Binding IsLoginMode, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="Đăng nhập"
-                               Style="{StaticResource PageTitleTextStyle}"
-                               Margin="0,0,0,4" />
-                    <TextBlock Text="Dùng tài khoản quản trị, nhân viên hoặc hội viên để tiếp tục"
-                               Style="{StaticResource MutedCaptionTextStyle}"
-                               TextWrapping="Wrap"
-                               Margin="0,0,0,20" />
+        <Style x:Key="DemoRoleCardButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}" />
+            <Setter Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
+                                Padding="10,8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgHoverBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBorderBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
 
-                    <TextBlock Text="Tên đăng nhập" Style="{StaticResource FieldLabelTextStyle}" />
-                    <TextBox x:Name="UsernameTextBox"
-                             Style="{StaticResource ModernTextBoxStyle}"
-                             Height="40"
-                             Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
-                             Margin="0,0,0,16" />
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="420" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-                    <TextBlock Text="Mật khẩu" Style="{StaticResource FieldLabelTextStyle}" />
-                    <PasswordBox x:Name="LoginPasswordBox"
-                                 Style="{StaticResource ModernPasswordBoxStyle}"
-                                 Height="40"
-                                 KeyDown="OnLoginPasswordKeyDown"
-                                 Margin="0,0,0,20" />
+        <!-- ==================== CỘT TRÁI: HERO ĐIỆN ẢNH & TRANG TRÍ 4 MÙA ==================== -->
+        <Border Grid.Column="0"
+                Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgDeepBrush}"
+                BorderBrush="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}"
+                BorderThickness="0,0,1,0"
+                ClipToBounds="True">
+            <Grid>
+                <!-- Lớp ánh sáng mùa -->
+                <Border Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AmbientWashBrush}"
+                        IsHitTestVisible="False" />
 
-                    <Button Content="Đăng nhập"
-                            Style="{StaticResource PrimaryButtonStyle}"
-                            Height="40"
-                            Click="OnLoginClick"
-                            Margin="0,0,0,8" />
+                <!-- Hoạt ảnh trang trí 4 mùa đậm nét (Nguyên bản để trống) -->
+                <controls:SeasonalOverlayControl IsHitTestVisible="False" Opacity="0.90" />
 
-                    <Button Content="Chưa có tài khoản? Đăng ký hội viên"
-                            Style="{StaticResource GhostButtonStyle}"
-                            Click="OnToggleModeClick"
-                            Margin="0,0,0,16" />
-
-                    <Border BorderBrush="#18EFE9DE"
-                            BorderThickness="0,1,0,0"
-                            Padding="0,16,0,0">
-                        <StackPanel>
-                            <TextBlock Text="Điền nhanh tài khoản mẫu"
-                                       Style="{StaticResource MutedCaptionTextStyle}"
-                                       Margin="0,0,0,8" />
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Button Grid.Column="0"
-                                        Content="Quản trị"
-                                        Style="{StaticResource SecondaryButtonStyle}"
-                                        Height="32"
-                                        MinHeight="32"
-                                        Padding="8,0"
-                                        FontSize="12"
-                                        Tag="Admin"
-                                        Click="OnFillDemoClick" />
-                                <Button Grid.Column="2"
-                                        Content="Nhân viên"
-                                        Style="{StaticResource SecondaryButtonStyle}"
-                                        Height="32"
-                                        MinHeight="32"
-                                        Padding="8,0"
-                                        FontSize="12"
-                                        Tag="Staff"
-                                        Click="OnFillDemoClick" />
-                                <Button Grid.Column="4"
-                                        Content="Hội viên"
-                                        Style="{StaticResource SecondaryButtonStyle}"
-                                        Height="32"
-                                        MinHeight="32"
-                                        Padding="8,0"
-                                        FontSize="12"
-                                        Tag="Customer"
-                                        Click="OnFillDemoClick" />
-                            </Grid>
+                <DockPanel Margin="28,26" LastChildFill="True">
+                    <!-- LOGO & TAGLINE -->
+                    <StackPanel DockPanel.Dock="Top">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,16">
+                            <Border Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}"
+                                    BorderBrush="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentStrongBorderBrush}"
+                                    BorderThickness="1"
+                                    Width="42" Height="42"
+                                    CornerRadius="10"
+                                    Margin="0,0,12,0">
+                                <ui:SymbolIcon Symbol="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=CurrentThemeIcon}"
+                                               FontSize="20"
+                                               Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="CINEVERSE CINEMA"
+                                           FontSize="17"
+                                           FontWeight="Bold"
+                                           Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}" />
+                                <TextBlock Text="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=CurrentThemeDisplayName}"
+                                           FontSize="11"
+                                           Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}"
+                                           Margin="0,1,0,0" />
+                            </StackPanel>
                         </StackPanel>
-                    </Border>
-                </StackPanel>
 
-                <!-- FORM ĐĂNG KÝ CUSTOMER -->
-                <StackPanel Visibility="{Binding IsRegisterMode, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="Đăng ký hội viên"
-                               Style="{StaticResource PageTitleTextStyle}"
-                               Margin="0,0,0,4" />
-                    <TextBlock Text="Tạo tài khoản mới để đặt vé và tích điểm thành viên"
-                               Style="{StaticResource MutedCaptionTextStyle}"
-                               TextWrapping="Wrap"
-                               Margin="0,0,0,20" />
+                        <TextBlock Text="Trải nghiệm điện ảnh&#x0a;đích thực từng khung hình"
+                                   FontFamily="Segoe UI Variable Display, Segoe UI"
+                                   FontSize="22"
+                                   FontWeight="SemiBold"
+                                   LineHeight="30"
+                                   Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}"
+                                   Margin="0,0,0,6" />
+                        <TextBlock Text="Đặt vé trực tuyến, bán vé tại quầy POS, soát vé mã QR và báo cáo doanh thu tức thời."
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   LineHeight="18"
+                                   Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextSecondaryBrush}" />
+                    </StackPanel>
 
-                    <TextBlock Text="Họ và tên *" Style="{StaticResource FieldLabelTextStyle}" />
-                    <TextBox Style="{StaticResource ModernTextBoxStyle}"
-                             Height="36"
-                             Text="{Binding RegFullName, UpdateSourceTrigger=PropertyChanged}"
-                             Margin="0,0,0,12" />
+                    <!-- DƯỚI CÙNG: THỐNG KÊ & BỘ CHỌN 5 CHỦ ĐỀ -->
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <Border Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentSoftBrush}"
+                                BorderBrush="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="12,8"
+                                Margin="0,0,0,14">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="MoviesAndTv24"
+                                               FontSize="15"
+                                               Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}"
+                                               Margin="0,0,8,0"
+                                               VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding TheaterStatsText}"
+                                           FontSize="12"
+                                           FontWeight="Medium"
+                                           Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextPrimaryBrush}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
 
-                    <Grid Margin="0,0,0,12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="12" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="Số điện thoại *" Style="{StaticResource FieldLabelTextStyle}" />
-                            <TextBox Style="{StaticResource ModernTextBoxStyle}"
-                                     Height="36"
-                                     Text="{Binding RegPhone, UpdateSourceTrigger=PropertyChanged}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="Email" Style="{StaticResource FieldLabelTextStyle}" />
-                            <TextBox Style="{StaticResource ModernTextBoxStyle}"
-                                     Height="36"
-                                     Text="{Binding RegEmail, UpdateSourceTrigger=PropertyChanged}" />
-                        </StackPanel>
+                        <TextBlock Text="Phong cách giao diện"
+                                   FontSize="11"
+                                   Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextMutedBrush}"
+                                   Margin="0,0,0,6" />
+                        <WrapPanel>
+                            <Button Content="Xuân" Style="{StaticResource ThemePillButtonStyle}" Tag="{Binding SpringTag}" CommandParameter="Spring" Click="OnThemePillClick" />
+                            <Button Content="Hạ" Style="{StaticResource ThemePillButtonStyle}" Tag="{Binding SummerTag}" CommandParameter="Summer" Click="OnThemePillClick" />
+                            <Button Content="Thu" Style="{StaticResource ThemePillButtonStyle}" Tag="{Binding AutumnTag}" CommandParameter="Autumn" Click="OnThemePillClick" />
+                            <Button Content="Đông" Style="{StaticResource ThemePillButtonStyle}" Tag="{Binding WinterTag}" CommandParameter="Winter" Click="OnThemePillClick" />
+                            <Button Content="Nguyên bản" Style="{StaticResource ThemePillButtonStyle}" Tag="{Binding OriginalTag}" CommandParameter="Original" Click="OnThemePillClick" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <!-- GIỮA: SHOWCASE 3 POSTER PHIM XẾP LỚP -->
+                    <Grid VerticalAlignment="Center" Margin="0,12">
+                        <Grid Visibility="{Binding HasFeaturedPosters, Converter={StaticResource BoolToVis}}"
+                              Height="230"
+                              HorizontalAlignment="Center">
+                            <!-- Poster trái -->
+                            <Border Width="118" Height="174"
+                                    CornerRadius="10"
+                                    BorderBrush="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderStrongBrush}"
+                                    BorderThickness="1"
+                                    Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgCardBrush}"
+                                    Margin="-170,22,0,0"
+                                    Opacity="0.82"
+                                    ClipToBounds="True">
+                                <Border.RenderTransform>
+                                    <RotateTransform Angle="-8" CenterX="59" CenterY="87" />
+                                </Border.RenderTransform>
+                                <Border.Effect>
+                                    <DropShadowEffect Color="Black" BlurRadius="16" ShadowDepth="6" Opacity="0.45" />
+                                </Border.Effect>
+                                <Image Source="{Binding HeroLeftPoster.PosterImage}" Stretch="UniformToFill" />
+                            </Border>
+
+                            <!-- Poster phải -->
+                            <Border Width="118" Height="174"
+                                    CornerRadius="10"
+                                    BorderBrush="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderStrongBrush}"
+                                    BorderThickness="1"
+                                    Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgCardBrush}"
+                                    Margin="170,22,0,0"
+                                    Opacity="0.82"
+                                    ClipToBounds="True">
+                                <Border.RenderTransform>
+                                    <RotateTransform Angle="8" CenterX="59" CenterY="87" />
+                                </Border.RenderTransform>
+                                <Border.Effect>
+                                    <DropShadowEffect Color="Black" BlurRadius="16" ShadowDepth="6" Opacity="0.45" />
+                                </Border.Effect>
+                                <Image Source="{Binding HeroRightPoster.PosterImage}" Stretch="UniformToFill" />
+                            </Border>
+
+                            <!-- Poster trung tâm nổi bật -->
+                            <Border Width="146" Height="214"
+                                    CornerRadius="12"
+                                    BorderBrush="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentStrongBorderBrush}"
+                                    BorderThickness="1.5"
+                                    Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgCardBrush}"
+                                    ClipToBounds="True">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="Black" BlurRadius="24" ShadowDepth="10" Opacity="0.6" />
+                                </Border.Effect>
+                                <Grid>
+                                    <Image Source="{Binding HeroCenterPoster.PosterImage}" Stretch="UniformToFill" />
+                                    <!-- Overlay tên phim mờ dưới cùng -->
+                                    <Border VerticalAlignment="Bottom" Padding="10,20,10,8">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                <GradientStop Color="#00000000" Offset="0" />
+                                                <GradientStop Color="#E6101012" Offset="1" />
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding HeroCenterPoster.Title}"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="#FFFFFF"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding HeroCenterPoster.DurationText}"
+                                                       FontSize="10"
+                                                       Foreground="#D6CFC4" />
+                                        </StackPanel>
+                                    </Border>
+                                    <!-- Nhãn độ tuổi -->
+                                    <Border HorizontalAlignment="Right"
+                                            VerticalAlignment="Top"
+                                            Margin="8"
+                                            Padding="6,2"
+                                            CornerRadius="4"
+                                            Background="#CC12110F"
+                                            BorderBrush="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBorderBrush}"
+                                            BorderThickness="1">
+                                        <TextBlock Text="{Binding HeroCenterPoster.AgeRating}"
+                                                   FontSize="10"
+                                                   FontWeight="Bold"
+                                                   Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </Grid>
                     </Grid>
-
-                    <TextBlock Text="Tên đăng nhập *" Style="{StaticResource FieldLabelTextStyle}" />
-                    <TextBox Style="{StaticResource ModernTextBoxStyle}"
-                             Height="36"
-                             Text="{Binding RegUsername, UpdateSourceTrigger=PropertyChanged}"
-                             Margin="0,0,0,12" />
-
-                    <Grid Margin="0,0,0,20">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="12" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="Mật khẩu *" Style="{StaticResource FieldLabelTextStyle}" />
-                            <PasswordBox x:Name="RegPasswordBox"
-                                         Style="{StaticResource ModernPasswordBoxStyle}"
-                                         Height="36" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="Xác nhận *" Style="{StaticResource FieldLabelTextStyle}" />
-                            <PasswordBox x:Name="RegConfirmPasswordBox"
-                                         Style="{StaticResource ModernPasswordBoxStyle}"
-                                         Height="36"
-                                         KeyDown="OnRegisterPasswordKeyDown" />
-                        </StackPanel>
-                    </Grid>
-
-                    <Button Content="Tạo tài khoản và đăng nhập"
-                            Style="{StaticResource PrimaryButtonStyle}"
-                            Height="40"
-                            Click="OnRegisterClick"
-                            Margin="0,0,0,8" />
-
-                    <Button Content="Đã có tài khoản? Quay lại đăng nhập"
-                            Style="{StaticResource GhostButtonStyle}"
-                            Click="OnToggleModeClick" />
-                </StackPanel>
-            </StackPanel>
+                </DockPanel>
+            </Grid>
         </Border>
-    </StackPanel>
+
+        <!-- ==================== CỘT PHẢI: BIỂU MẪU ĐĂNG NHẬP / ĐĂNG KÝ ==================== -->
+        <Grid Grid.Column="1" Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgBaseBrush}" ClipToBounds="True">
+            <!-- Trang trí rất nhẹ phía sau biểu mẫu -->
+            <controls:SeasonalOverlayControl IsHitTestVisible="False" Opacity="0.22" />
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="44,32" VerticalAlignment="Center" MaxWidth="410">
+                    <!-- 2 TAB ĐĂNG NHẬP / ĐĂNG KÝ -->
+                    <Border Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BgElevatedBrush}"
+                            BorderBrush="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="4"
+                            Margin="0,0,0,22">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0"
+                                    Content="Đăng nhập"
+                                    Style="{StaticResource AuthTabButtonStyle}"
+                                    Tag="{Binding LoginTabTag}"
+                                    Click="OnSelectLoginTabClick" />
+                            <Button Grid.Column="1"
+                                    Content="Đăng ký hội viên"
+                                    Style="{StaticResource AuthTabButtonStyle}"
+                                    Tag="{Binding RegisterTabTag}"
+                                    Click="OnSelectRegisterTabClick" />
+                        </Grid>
+                    </Border>
+
+                    <!-- THÔNG BÁO LỖI -->
+                    <Border Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"
+                            Style="{StaticResource ErrorBannerBorderStyle}"
+                            Margin="0,0,0,16">
+                        <TextBlock Text="{Binding ErrorMessage}"
+                                   Foreground="#F5B4B6"
+                                   FontSize="12"
+                                   TextWrapping="Wrap" />
+                    </Border>
+
+                    <!-- FORM ĐĂNG NHẬP -->
+                    <StackPanel Visibility="{Binding IsLoginMode, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Chào mừng trở lại"
+                                   Style="{StaticResource PageTitleTextStyle}"
+                                   FontSize="23"
+                                   Margin="0,0,0,4" />
+                        <TextBlock Text="Đăng nhập bằng tài khoản Quản trị, Nhân viên hoặc Hội viên"
+                                   Style="{StaticResource MutedCaptionTextStyle}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,22" />
+
+                        <TextBlock Text="Tên đăng nhập" Style="{StaticResource FieldLabelTextStyle}" />
+                        <Grid Margin="0,0,0,16">
+                            <TextBox x:Name="UsernameTextBox"
+                                     Style="{StaticResource ModernTextBoxStyle}"
+                                     Height="42"
+                                     Padding="38,0,12,0"
+                                     Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" />
+                            <ui:SymbolIcon Symbol="Person24"
+                                           FontSize="16"
+                                           Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextMutedBrush}"
+                                           HorizontalAlignment="Left"
+                                           VerticalAlignment="Center"
+                                           Margin="12,0,0,0"
+                                           IsHitTestVisible="False" />
+                        </Grid>
+
+                        <TextBlock Text="Mật khẩu" Style="{StaticResource FieldLabelTextStyle}" />
+                        <Grid Margin="0,0,0,22">
+                            <PasswordBox x:Name="LoginPasswordBox"
+                                         Style="{StaticResource ModernPasswordBoxStyle}"
+                                         Height="42"
+                                         Padding="38,0,42,0"
+                                         Visibility="{Binding IsPasswordHidden, Converter={StaticResource BoolToVis}}"
+                                         PasswordChanged="OnLoginPasswordBoxChanged"
+                                         KeyDown="OnLoginPasswordKeyDown" />
+                            <TextBox x:Name="LoginPasswordTextBox"
+                                     Style="{StaticResource ModernTextBoxStyle}"
+                                     Height="42"
+                                     Padding="38,0,42,0"
+                                     Visibility="{Binding IsPasswordVisible, Converter={StaticResource BoolToVis}}"
+                                     TextChanged="OnLoginPasswordTextChanged"
+                                     KeyDown="OnLoginPasswordKeyDown" />
+                            <ui:SymbolIcon Symbol="LockClosed24"
+                                           FontSize="16"
+                                           Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextMutedBrush}"
+                                           HorizontalAlignment="Left"
+                                           VerticalAlignment="Center"
+                                           Margin="12,0,0,0"
+                                           IsHitTestVisible="False" />
+                            <Button Style="{StaticResource GhostButtonStyle}"
+                                    Width="34" Height="34"
+                                    Padding="0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,4,0"
+                                    ToolTip="Hiện hoặc ẩn mật khẩu"
+                                    Click="OnTogglePasswordVisibilityClick">
+                                <ui:SymbolIcon x:Name="PasswordEyeIcon"
+                                               Symbol="Eye24"
+                                               FontSize="16"
+                                               Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextSecondaryBrush}" />
+                            </Button>
+                        </Grid>
+
+                        <Button Content="Đăng nhập vào hệ thống"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Height="44"
+                                FontSize="14"
+                                Click="OnLoginClick"
+                                Margin="0,0,0,24" />
+
+                        <!-- 3 THẺ VAI TRÒ DEMO NHANH -->
+                        <Border BorderBrush="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=BorderHairlineBrush}"
+                                BorderThickness="0,1,0,0"
+                                Padding="0,18,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Điền nhanh tài khoản dùng thử"
+                                           Style="{StaticResource MutedCaptionTextStyle}"
+                                           Margin="0,0,0,10" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0"
+                                            Style="{StaticResource DemoRoleCardButtonStyle}"
+                                            Tag="Admin"
+                                            Click="OnFillDemoClick">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <ui:SymbolIcon Symbol="Board24"
+                                                           FontSize="18"
+                                                           Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}"
+                                                           HorizontalAlignment="Center"
+                                                           Margin="0,0,0,4" />
+                                            <TextBlock Text="Quản trị" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                            <TextBlock Text="admin" FontSize="10" Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextMutedBrush}" HorizontalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="2"
+                                            Style="{StaticResource DemoRoleCardButtonStyle}"
+                                            Tag="Staff"
+                                            Click="OnFillDemoClick">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <ui:SymbolIcon Symbol="TicketDiagonal24"
+                                                           FontSize="18"
+                                                           Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}"
+                                                           HorizontalAlignment="Center"
+                                                           Margin="0,0,0,4" />
+                                            <TextBlock Text="Nhân viên" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                            <TextBlock Text="staff1" FontSize="10" Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextMutedBrush}" HorizontalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="4"
+                                            Style="{StaticResource DemoRoleCardButtonStyle}"
+                                            Tag="Customer"
+                                            Click="OnFillDemoClick">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <ui:SymbolIcon Symbol="Person24"
+                                                           FontSize="18"
+                                                           Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}"
+                                                           HorizontalAlignment="Center"
+                                                           Margin="0,0,0,4" />
+                                            <TextBlock Text="Hội viên" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                            <TextBlock Text="khach1" FontSize="10" Foreground="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=TextMutedBrush}" HorizontalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- FORM ĐĂNG KÝ HỘI VIÊN -->
+                    <StackPanel Visibility="{Binding IsRegisterMode, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Tạo tài khoản hội viên"
+                                   Style="{StaticResource PageTitleTextStyle}"
+                                   FontSize="22"
+                                   Margin="0,0,0,4" />
+                        <TextBlock Text="Nhận tích điểm thành viên ngay từ lần đặt vé đầu tiên"
+                                   Style="{StaticResource MutedCaptionTextStyle}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,18" />
+
+                        <TextBlock Text="Họ và tên *" Style="{StaticResource FieldLabelTextStyle}" />
+                        <TextBox Style="{StaticResource ModernTextBoxStyle}"
+                                 Height="38"
+                                 Text="{Binding RegFullName, UpdateSourceTrigger=PropertyChanged}"
+                                 Margin="0,0,0,12" />
+
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Số điện thoại *" Style="{StaticResource FieldLabelTextStyle}" />
+                                <TextBox Style="{StaticResource ModernTextBoxStyle}"
+                                         Height="38"
+                                         Text="{Binding RegPhone, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Email" Style="{StaticResource FieldLabelTextStyle}" />
+                                <TextBox Style="{StaticResource ModernTextBoxStyle}"
+                                         Height="38"
+                                         Text="{Binding RegEmail, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Tên đăng nhập *" Style="{StaticResource FieldLabelTextStyle}" />
+                        <TextBox Style="{StaticResource ModernTextBoxStyle}"
+                                 Height="38"
+                                 Text="{Binding RegUsername, UpdateSourceTrigger=PropertyChanged}"
+                                 Margin="0,0,0,12" />
+
+                        <Grid Margin="0,0,0,20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Mật khẩu *" Style="{StaticResource FieldLabelTextStyle}" />
+                                <PasswordBox x:Name="RegPasswordBox"
+                                             Style="{StaticResource ModernPasswordBoxStyle}"
+                                             Height="38" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Xác nhận *" Style="{StaticResource FieldLabelTextStyle}" />
+                                <PasswordBox x:Name="RegConfirmPasswordBox"
+                                             Style="{StaticResource ModernPasswordBoxStyle}"
+                                             Height="38"
+                                             KeyDown="OnRegisterPasswordKeyDown" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Button Content="Tạo tài khoản và đăng nhập"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Height="42"
+                                Click="OnRegisterClick" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
 </Window>

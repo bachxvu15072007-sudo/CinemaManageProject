@@ -10,18 +10,28 @@
              d:Background="#161513">
 
     <StackPanel>
-        <!-- HEADER PHỤ & NÚT THÊM -->
+        <!-- HEADER PHỤ & CHUYỂN CHẾ ĐỘ XEM / NÚT THÊM -->
         <DockPanel Margin="0,0,0,16" LastChildFill="False">
             <TextBlock DockPanel.Dock="Left"
                        Text="Xếp suất chiếu theo phim và phòng, tự động cộng 15 phút dọn phòng và chặn trùng giờ"
                        Style="{StaticResource MutedCaptionTextStyle}"
                        VerticalAlignment="Center" />
 
-            <Button DockPanel.Dock="Right"
-                    Content="Thêm suất chiếu"
-                    Style="{StaticResource PrimaryButtonStyle}"
-                    VerticalAlignment="Center"
-                    Click="OnNewShowtimeClick" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Danh sách"
+                        Style="{StaticResource FilterChipButtonStyle}"
+                        Tag="{Binding ListViewTag}"
+                        Margin="0,0,6,0"
+                        Click="OnListViewModeClick" />
+                <Button Content="Lưới tuần"
+                        Style="{StaticResource FilterChipButtonStyle}"
+                        Tag="{Binding WeeklyViewTag}"
+                        Margin="0,0,12,0"
+                        Click="OnWeeklyViewModeClick" />
+                <Button Content="Thêm suất chiếu"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Click="OnNewShowtimeClick" />
+            </StackPanel>
         </DockPanel>
 
         <!-- THANH TÌM KIẾM & BỘ LỌC -->
@@ -87,8 +97,9 @@
             </Grid>
         </Border>
 
-        <!-- BẢNG DANH SÁCH SUẤT CHIẾU -->
-        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16">
+        <!-- BẢNG DANH SÁCH SUẤT CHIẾU (CHẾ ĐỘ DANH SÁCH) -->
+        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16"
+                Visibility="{Binding IsListView, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <DockPanel Margin="0,0,0,12" LastChildFill="False">
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
@@ -124,6 +135,126 @@
                         <DataGridTextColumn Header="Trạng thái" Binding="{Binding StatusDisplay}" Width="116" MinWidth="100" />
                     </DataGrid.Columns>
                 </DataGrid>
+            </StackPanel>
+        </Border>
+
+        <!-- LƯỚI TUẦN 7 NGÀY × PHÒNG CHIẾU -->
+        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16"
+                Visibility="{Binding IsWeeklyView, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,12" LastChildFill="False">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Lịch chiếu theo tuần" Style="{StaticResource SectionTitleTextStyle}" Margin="0,0,12,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding WeekRangeLabel}" FontSize="12" Foreground="#E5A93C" FontWeight="Medium" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="◀ Tuần trước" Style="{StaticResource SecondaryButtonStyle}" Height="30" MinHeight="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" Click="OnPrevWeekClick" />
+                        <Button Content="Tuần này" Style="{StaticResource SecondaryButtonStyle}" Height="30" MinHeight="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" Click="OnCurrentWeekClick" />
+                        <Button Content="Tuần sau ▶" Style="{StaticResource SecondaryButtonStyle}" Height="30" MinHeight="30" Padding="10,0" FontSize="12" Click="OnNextWeekClick" />
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- HÀNG TIÊU ĐỀ 7 NGÀY -->
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="120" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Phòng / Ngày" FontSize="11" Foreground="#948D82" VerticalAlignment="Center" Margin="6,0,0,0" />
+                    <ItemsControl Grid.Column="1" ItemsSource="{Binding WeeklyDayHeaders}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="7" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="6" Padding="4,5" Margin="2,0">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="#201E1B" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                                    <Setter Property="Background" Value="#2F2616" />
+                                                    <Setter Property="BorderBrush" Value="#B3E5A93C" />
+                                                    <Setter Property="BorderThickness" Value="1" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <TextBlock Text="{Binding ShortDay}" FontSize="11" FontWeight="SemiBold" Foreground="#EFE9DE" HorizontalAlignment="Center" />
+                                        <TextBlock Text="{Binding DateLabel}" FontSize="10" Foreground="#AAA398" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+
+                <!-- DÒNG PHÒNG CHIẾU -->
+                <ItemsControl ItemsSource="{Binding WeeklyRoomRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="120" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Background="#201E1B" BorderBrush="#18EFE9DE" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,4,0">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding RoomName}" FontSize="12" FontWeight="SemiBold" Foreground="#EFE9DE" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding RoomTypeDisplay}" FontSize="10" Foreground="#948D82" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Border>
+                                <ItemsControl Grid.Column="1" ItemsSource="{Binding DayCells}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="7" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#1B1917" BorderBrush="#18EFE9DE" BorderThickness="1" CornerRadius="6" Padding="4" Margin="2,0" MinHeight="82">
+                                                <DockPanel LastChildFill="True">
+                                                    <Button DockPanel.Dock="Bottom"
+                                                            Content="+ Thêm"
+                                                            Style="{StaticResource GhostButtonStyle}"
+                                                            Height="20"
+                                                            MinHeight="20"
+                                                            Padding="0"
+                                                            FontSize="10"
+                                                            Margin="0,4,0,0"
+                                                            Click="OnGridAddShowtimeClick" />
+                                                    <ItemsControl ItemsSource="{Binding Chips}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Button Margin="0,0,0,3"
+                                                                        Padding="4,3"
+                                                                        HorizontalContentAlignment="Stretch"
+                                                                        Cursor="Hand"
+                                                                        Background="#262421"
+                                                                        BorderBrush="#4DE5A93C"
+                                                                        BorderThickness="1"
+                                                                        Click="OnGridChipClick">
+                                                                    <StackPanel>
+                                                                        <TextBlock Text="{Binding TimeLabel}" FontSize="10" FontWeight="Bold" Foreground="#E5A93C" Typography.NumeralAlignment="Tabular" />
+                                                                        <TextBlock Text="{Binding MovieTitle}" FontSize="10" Foreground="#EFE9DE" TextTrimming="CharacterEllipsis" />
+                                                                        <TextBlock Text="{Binding OccupancyText}" FontSize="9" Foreground="#948D82" Typography.NumeralAlignment="Tabular" />
+                                                                    </StackPanel>
+                                                                </Button>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
         </Border>
 
@@ -239,15 +370,11 @@
                             </StackPanel>
 
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="Giá chuẩn rạp (cố định)" Style="{StaticResource FieldLabelTextStyle}" />
-                                <Border Style="{StaticResource SubCardBorderStyle}" Padding="12,0" Height="36">
-                                    <TextBlock Text="{Binding StandardBasePriceDisplay, FallbackValue='80.000đ'}"
-                                               FontSize="13"
-                                               FontWeight="Medium"
-                                               Foreground="#EFE9DE"
-                                               Typography.NumeralAlignment="Tabular"
-                                               VerticalAlignment="Center" />
-                                </Border>
+                                <TextBlock Text="Giá vé cơ bản (VNĐ) *" Style="{StaticResource FieldLabelTextStyle}" />
+                                <TextBox Style="{StaticResource ModernTextBoxStyle}"
+                                         Height="36"
+                                         IsEnabled="{Binding CanEditScheduleCore, FallbackValue=True}"
+                                         Text="{Binding BaseTicketPriceText, UpdateSourceTrigger=PropertyChanged}" />
                             </StackPanel>
                         </Grid>
 

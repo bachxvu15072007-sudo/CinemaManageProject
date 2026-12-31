@@ -222,6 +222,14 @@ public static class MovieData
         return conn.ExecuteScalar<int>("SELECT COUNT(*) FROM Showtimes WHERE MovieId = @id;", new { id = movieId });
     }
 
+    public static int CountActiveShowtimesForMovie(int movieId)
+    {
+        using SqliteConnection conn = DatabaseHelper.OpenConnection();
+        return conn.ExecuteScalar<int>(
+            "SELECT COUNT(*) FROM Showtimes WHERE MovieId = @id AND Status IN ('OpenForSale', 'Scheduled');",
+            new { id = movieId });
+    }
+
     public static void DeleteMovie(int movieId)
     {
         using SqliteConnection conn = DatabaseHelper.OpenConnection();

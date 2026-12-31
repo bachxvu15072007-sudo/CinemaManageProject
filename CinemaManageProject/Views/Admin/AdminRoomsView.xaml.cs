@@ -26,4 +26,7 @@ public partial class AdminRoomsView : UserControl
 
     private void OnToggleSeatAvailableClick(object sender, RoutedEventArgs e)
         => ViewModel?.ToggleSelectedSeatAvailable();
+
+    private void OnToggleRoomActiveClick(object sender, RoutedEventArgs e)
+        => ViewModel?.ToggleSelectedRoomActive();
 }

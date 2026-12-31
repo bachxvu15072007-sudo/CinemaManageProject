@@ -124,4 +124,52 @@ public sealed class MovieCrudTests
         Assert.Throws<SqliteException>(() => MovieData.SaveMovie(null, invalidInput));
         Assert.Equal(15, MovieData.LoadAllMovies().Count);
     }
+
+    [Fact]
+    public void AdminMoviesViewModel_BlocksEndingMovieOrChangingDurationWhenActiveShowtimesExist()
+    {
+        Exception? captured = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var vm = new ViewModels.Admin.AdminMoviesViewModel();
+                AdminMovieRow movieWithActiveShowtimes = vm.Movies.First(m => MovieData.CountActiveShowtimesForMovie(m.MovieId) > 0);
+                vm.SelectedMovie = movieWithActiveShowtimes;
+
+                // 1. Chặn đổi sang Ngừng chiếu khi còn suất mở bán/đã lên lịch
+                vm.SelectedStatusOption = vm.StatusOptions.Single(s => s.Value == nameof(Models.MovieStatus.Ended));
+                vm.SaveMovie();
+                Assert.True(vm.HasError);
+                Assert.Contains("suất chiếu", vm.ErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+
+                // 2. Giữ trạng thái cũ nhưng đổi thời lượng phim -> cũng bị chặn
+                vm.SelectedStatusOption = vm.StatusOptions.Single(s => s.Value == movieWithActiveShowtimes.Status);
+                vm.DurationText = (movieWithActiveShowtimes.DurationMinutes + 20).ToString();
+                vm.SaveMovie();
+                Assert.True(vm.HasError);
+                Assert.Contains("thời lượng", vm.ErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+
+                // 3. Phim không có suất chiếu đang hoạt động vẫn cho phép đổi sang Ended
+                AdminMovieRow movieWithoutActive = vm.Movies.First(m => MovieData.CountActiveShowtimesForMovie(m.MovieId) == 0);
+                vm.SelectedMovie = movieWithoutActive;
+                vm.SelectedStatusOption = vm.StatusOptions.Single(s => s.Value == nameof(Models.MovieStatus.Ended));
+                vm.SaveMovie();
+                Assert.False(vm.HasError, vm.ErrorMessage);
+                Assert.True(vm.HasSuccess);
+            }
+            catch (Exception ex)
+            {
+                captured = ex;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        if (captured is not null)
+        {
+            throw captured;
+        }
+    }
 }

@@ -19,6 +19,37 @@ public partial class AdminShowtimesView : UserControl
     private void OnNewShowtimeClick(object sender, RoutedEventArgs e)
         => ViewModel?.StartNewShowtime();
 
+    private void OnListViewModeClick(object sender, RoutedEventArgs e)
+        => ViewModel?.SetViewMode(false);
+
+    private void OnWeeklyViewModeClick(object sender, RoutedEventArgs e)
+        => ViewModel?.SetViewMode(true);
+
+    private void OnPrevWeekClick(object sender, RoutedEventArgs e)
+        => ViewModel?.PreviousWeek();
+
+    private void OnCurrentWeekClick(object sender, RoutedEventArgs e)
+        => ViewModel?.CurrentWeek();
+
+    private void OnNextWeekClick(object sender, RoutedEventArgs e)
+        => ViewModel?.NextWeek();
+
+    private void OnGridChipClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: WeeklyShowtimeChip chip })
+        {
+            ViewModel?.SelectShowtimeFromGrid(chip.ShowtimeId);
+        }
+    }
+
+    private void OnGridAddShowtimeClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: WeeklyRoomDayCell cell })
+        {
+            ViewModel?.StartNewShowtimeForSlot(cell.RoomId, cell.Date);
+        }
+    }
+
     private void OnResetFiltersClick(object sender, RoutedEventArgs e)
         => ViewModel?.ResetFilters();
 

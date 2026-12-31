@@ -18,6 +18,7 @@ public sealed record CheckInTicketRow
     public string AgeRating { get; init; } = string.Empty;
     public string RoomName { get; init; } = string.Empty;
     public string Format { get; init; } = string.Empty;
+    public int SeatId { get; init; }
     public string SeatCode { get; init; } = string.Empty;
     public string SeatType { get; init; } = string.Empty;
     public string StartTimeSql { get; init; } = string.Empty;
@@ -69,6 +70,14 @@ public sealed record CheckInTicketRow
 
 public sealed record CheckInActionResult(bool Succeeded, CheckInTicketRow? UpdatedTicket, string? ErrorMessage);
 
+public sealed record AvailableSwapSeatOption
+{
+    public int SeatId { get; init; }
+    public string SeatCode { get; init; } = string.Empty;
+    public string SeatType { get; init; } = string.Empty;
+    public string DisplayText => $"{SeatCode} ({FormatHelper.FormatSeatType(SeatType)})";
+}
+
 /// <summary>
 /// Truy vấn và thao tác SQLite bằng Dapper cho màn hình Soát vé Check-in của Staff.
 /// </summary>
@@ -86,6 +95,7 @@ public static class CheckInData
                m.AgeRating,
                r.Name AS RoomName,
                s.Format,
+               se.SeatId,
                se.SeatCode,
                se.SeatType,
                s.StartTime AS StartTimeSql,
@@ -207,6 +217,160 @@ public static class CheckInData
         catch (SqliteException ex)
         {
             return new CheckInActionResult(false, null, $"Không thể xác nhận check-in: {ex.Message}");
+        }
+    }
+
+    public static List<AvailableSwapSeatOption> LoadAvailableSameTierSeats(int showtimeId, string seatType, int excludeSeatId)
+    {
+        if (showtimeId <= 0 || string.IsNullOrWhiteSpace(seatType))
+        {
+            return [];
+        }
+
+        using SqliteConnection conn = DatabaseHelper.OpenConnection();
+        const string sql = """
+            SELECT se.SeatId, se.SeatCode, se.SeatType
+            FROM Showtimes s
+            INNER JOIN Seats se ON se.RoomId = s.RoomId
+            WHERE s.ShowtimeId = @sid
+              AND se.SeatType = @stype
+              AND se.IsActive = 1
+              AND se.SeatId != @excludeSeatId
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM Tickets t
+                  WHERE t.ShowtimeId = s.ShowtimeId
+                    AND t.SeatId = se.SeatId
+                    AND t.Status IN ('Booked', 'CheckedIn')
+              )
+            ORDER BY se.RowIndex ASC, se.ColIndex ASC;
+            """;
+        return conn.Query<AvailableSwapSeatOption>(sql, new { sid = showtimeId, stype = seatType, excludeSeatId }).AsList();
+    }
+
+    private sealed class SwapSeatTxRow
+    {
+        public int SeatId { get; init; }
+        public int RoomId { get; init; }
+        public string SeatCode { get; init; } = string.Empty;
+        public string SeatType { get; init; } = string.Empty;
+        public bool IsActive { get; init; }
+    }
+
+    private sealed class TicketSwapTargetRow
+    {
+        public int TicketId { get; init; }
+        public int ShowtimeId { get; init; }
+        public int RoomId { get; init; }
+        public int SeatId { get; init; }
+        public string SeatType { get; init; } = string.Empty;
+        public string TicketStatus { get; init; } = string.Empty;
+        public string OrderStatus { get; init; } = string.Empty;
+        public string ShowtimeStatus { get; init; } = string.Empty;
+    }
+
+    public static CheckInActionResult TrySwapTicketSeat(int ticketId, int newSeatId, int staffUserId)
+    {
+        if (staffUserId <= 0)
+        {
+            return new CheckInActionResult(false, null, "Không xác định được tài khoản nhân viên thực hiện đổi ghế.");
+        }
+
+        try
+        {
+            using SqliteConnection conn = DatabaseHelper.OpenConnection();
+            using SqliteTransaction tx = conn.BeginTransaction(deferred: false);
+
+            TicketSwapTargetRow? ticket = conn.QueryFirstOrDefault<TicketSwapTargetRow>(
+                """
+                SELECT t.TicketId, t.ShowtimeId, s.RoomId, t.SeatId, se.SeatType,
+                       t.Status AS TicketStatus, o.Status AS OrderStatus, s.Status AS ShowtimeStatus
+                FROM Tickets t
+                INNER JOIN Orders o ON o.OrderId = t.OrderId
+                INNER JOIN Showtimes s ON s.ShowtimeId = t.ShowtimeId
+                INNER JOIN Seats se ON se.SeatId = t.SeatId
+                WHERE t.TicketId = @tid
+                LIMIT 1;
+                """,
+                new { tid = ticketId },
+                tx);
+
+            if (ticket is null)
+            {
+                return new CheckInActionResult(false, null, "Không tìm thấy vé cần đổi ghế.");
+            }
+
+            if (ticket.TicketStatus != nameof(TicketStatus.Booked)
+                || ticket.OrderStatus == nameof(OrderStatus.Cancelled)
+                || ticket.ShowtimeStatus is not (nameof(ShowtimeStatus.OpenForSale) or nameof(ShowtimeStatus.Scheduled)))
+            {
+                return new CheckInActionResult(false, null, "Chỉ đổi ghế cho vé ở trạng thái Chờ soát vé của suất chiếu chưa kết thúc.");
+            }
+
+            if (ticket.SeatId == newSeatId)
+            {
+                return new CheckInActionResult(false, null, "Ghế mới phải khác ghế hiện tại.");
+            }
+
+            SwapSeatTxRow? targetSeat = conn.QueryFirstOrDefault<SwapSeatTxRow>(
+                "SELECT SeatId, RoomId, SeatCode, SeatType, IsActive FROM Seats WHERE SeatId = @sid LIMIT 1;",
+                new { sid = newSeatId },
+                tx);
+
+            if (targetSeat is null || targetSeat.RoomId != ticket.RoomId)
+            {
+                return new CheckInActionResult(false, null, "Ghế mới không thuộc cùng phòng chiếu với vé.");
+            }
+
+            if (!targetSeat.IsActive)
+            {
+                return new CheckInActionResult(false, null, $"Ghế {targetSeat.SeatCode} đang bảo trì, không thể đổi sang.");
+            }
+
+            if (!string.Equals(targetSeat.SeatType, ticket.SeatType, StringComparison.Ordinal))
+            {
+                return new CheckInActionResult(false, null, "Chỉ hỗ trợ đổi nhanh giữa hai ghế cùng hạng (để tránh chênh lệch giá).");
+            }
+
+            bool isOccupied = conn.ExecuteScalar<int?>(
+                """
+                SELECT 1
+                FROM Tickets
+                WHERE ShowtimeId = @showtimeId
+                  AND SeatId = @seatId
+                  AND Status IN ('Booked', 'CheckedIn')
+                LIMIT 1;
+                """,
+                new { showtimeId = ticket.ShowtimeId, seatId = newSeatId },
+                tx).HasValue;
+
+            if (isOccupied)
+            {
+                return new CheckInActionResult(false, null, $"Ghế {targetSeat.SeatCode} vừa có khách khác đặt. Vui lòng chọn ghế trống khác.");
+            }
+
+            int affected = conn.Execute(
+                "UPDATE Tickets SET SeatId = @newSeatId WHERE TicketId = @tid AND Status = 'Booked';",
+                new { newSeatId, tid = ticketId },
+                tx);
+
+            if (affected != 1)
+            {
+                return new CheckInActionResult(false, null, "Không thể đổi ghế do trạng thái vé vừa thay đổi.");
+            }
+
+            string byIdSql = $"""
+                {BaseSelectSql}
+                WHERE t.TicketId = @tid
+                LIMIT 1;
+                """;
+            CheckInTicketRow? updated = conn.QueryFirstOrDefault<CheckInTicketRow>(byIdSql, new { tid = ticketId }, tx);
+            tx.Commit();
+            return new CheckInActionResult(true, updated, null);
+        }
+        catch (SqliteException ex)
+        {
+            return new CheckInActionResult(false, null, $"Không thể đổi ghế: {ex.Message}");
         }
     }
 }

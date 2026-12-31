@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:helpers="clr-namespace:CinemaManageProject.Helpers"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -36,10 +37,48 @@
     </UserControl.Resources>
 
     <StackPanel>
-        <!-- MÔ TẢ NGẮN -->
-        <TextBlock Text="Doanh thu hiệu lực, cơ cấu kênh bán, phương thức thanh toán và chi tiết từng hóa đơn"
-                   Style="{StaticResource MutedCaptionTextStyle}"
-                   Margin="0,0,0,16" />
+        <!-- HEADER PHỤ & NÚT XUẤT EXCEL / IN BÁO CÁO -->
+        <DockPanel Margin="0,0,0,12" LastChildFill="False">
+            <TextBlock DockPanel.Dock="Left"
+                       Text="Doanh thu hiệu lực, biểu đồ trực quan, xuất báo cáo Excel 3 sheet và chi tiết hóa đơn"
+                       Style="{StaticResource MutedCaptionTextStyle}"
+                       VerticalAlignment="Center" />
+
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource SecondaryButtonStyle}"
+                        Height="34"
+                        MinHeight="34"
+                        Padding="12,0"
+                        Margin="0,0,8,0"
+                        Click="OnPrintReportClick">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="Print24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Xem trước / In PDF" FontSize="12" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource PrimaryButtonStyle}"
+                        Height="34"
+                        MinHeight="34"
+                        Padding="14,0"
+                        Click="OnExportExcelClick">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="DocumentTable24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Xuất Excel (.xlsx)" FontSize="12" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- THÔNG BÁO XUẤT FILE / IN -->
+        <Border Visibility="{Binding HasError, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
+                Style="{StaticResource ErrorBannerBorderStyle}">
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="#F5B4B6" FontSize="12" TextWrapping="Wrap" />
+        </Border>
+        <Border Visibility="{Binding HasSuccess, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
+                Style="{StaticResource SuccessBannerBorderStyle}">
+            <TextBlock Text="{Binding SuccessMessage}" Foreground="#4CC38A" FontSize="12" TextWrapping="Wrap" />
+        </Border>
 
         <!-- 4 THẺ KPI -->
         <Grid Margin="0,0,0,16">
@@ -167,6 +206,235 @@
             </StackPanel>
         </Border>
 
+        <!-- BIỂU ĐỒ DOANH THU THEO NGÀY & DONUT CƠ CẤU PTTT (WPF VECTOR) -->
+        <Grid Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="340" />
+            </Grid.ColumnDefinitions>
+
+            <!-- BIỂU ĐỒ CỘT DOANH THU THEO NGÀY -->
+            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,12" LastChildFill="False">
+                        <StackPanel DockPanel.Dock="Left">
+                            <TextBlock Text="Biểu đồ doanh thu theo ngày" Style="{StaticResource SectionTitleTextStyle}" />
+                            <TextBlock Text="{Binding DailyChartSubtitleText}"
+                                       Style="{StaticResource MutedCaptionTextStyle}"
+                                       Typography.NumeralAlignment="Tabular"
+                                       Margin="0,2,0,0" />
+                        </StackPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="10" Height="10" CornerRadius="2" Background="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Ngày cao nhất" Style="{StaticResource MutedCaptionTextStyle}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Border Visibility="{Binding HasNoDailyRevenueChart, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
+                            Style="{StaticResource SubCardBorderStyle}"
+                            Padding="16,44">
+                        <TextBlock Text="Chưa có dữ liệu doanh thu hiệu lực cho bộ lọc hiện tại"
+                                   Style="{StaticResource MutedCaptionTextStyle}"
+                                   HorizontalAlignment="Center" />
+                    </Border>
+
+                    <Grid Height="174">
+                        <Grid.Style>
+                            <Style TargetType="Grid">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasNoDailyRevenueChart}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Grid.Style>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="52" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- TRỤC Y -->
+                        <Grid Grid.Column="0" Margin="0,6,8,24">
+                            <TextBlock Text="{Binding DailyChartMaxAxisText}"
+                                       Style="{StaticResource MutedCaptionTextStyle}"
+                                       FontSize="11"
+                                       Typography.NumeralAlignment="Tabular"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Top" />
+                            <TextBlock Text="{Binding DailyChartMidAxisText}"
+                                       Style="{StaticResource MutedCaptionTextStyle}"
+                                       FontSize="11"
+                                       Typography.NumeralAlignment="Tabular"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="0đ"
+                                       Style="{StaticResource MutedCaptionTextStyle}"
+                                       FontSize="11"
+                                       Typography.NumeralAlignment="Tabular"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Bottom" />
+                        </Grid>
+
+                        <!-- ĐƯỜNG LƯỚI + CỘT -->
+                        <Grid Grid.Column="1">
+                            <Grid Margin="0,12,0,24">
+                                <Border BorderBrush="#14EFE9DE" BorderThickness="0,1,0,0" VerticalAlignment="Top" />
+                                <Border BorderBrush="#14EFE9DE" BorderThickness="0,1,0,0" VerticalAlignment="Center" />
+                                <Border BorderBrush="#24EFE9DE" BorderThickness="0,0,0,1" VerticalAlignment="Bottom" />
+                            </Grid>
+
+                            <ItemsControl ItemsSource="{Binding DailyRevenueBars}" Margin="4,0,4,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="1" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="3,0" ToolTip="{Binding ToolTipText}">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="*" />
+                                                <RowDefinition Height="24" />
+                                            </Grid.RowDefinitions>
+
+                                            <StackPanel Grid.Row="0" VerticalAlignment="Bottom" HorizontalAlignment="Center">
+                                                <TextBlock Text="{Binding CompactAmountText}"
+                                                           FontSize="10"
+                                                           Foreground="#948D82"
+                                                           Typography.NumeralAlignment="Tabular"
+                                                           HorizontalAlignment="Center"
+                                                           Margin="0,0,0,3" />
+                                                <Border Width="22"
+                                                        Height="{Binding BarHeight}"
+                                                        CornerRadius="4,4,1,1"
+                                                        HorizontalAlignment="Center">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="#5D564B" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsPeak}" Value="True">
+                                                                    <Setter Property="Background" Value="{Binding Source={x:Static helpers:ThemeHelper.Palette}, Path=AccentBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                </Border>
+                                            </StackPanel>
+
+                                            <TextBlock Grid.Row="1"
+                                                       Text="{Binding ShortDateLabel}"
+                                                       FontSize="11"
+                                                       Foreground="#AAA398"
+                                                       Typography.NumeralAlignment="Tabular"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- BIỂU ĐỒ DONUT CƠ CẤU PTTT -->
+            <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+                <StackPanel>
+                    <TextBlock Text="Donut cơ cấu thanh toán" Style="{StaticResource SectionTitleTextStyle}" Margin="0,0,0,2" />
+                    <TextBlock Text="Tỷ trọng thực thu theo 4 phương thức" Style="{StaticResource MutedCaptionTextStyle}" Margin="0,0,0,12" />
+
+                    <Border Visibility="{Binding HasNoPaymentDonut, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
+                            Style="{StaticResource SubCardBorderStyle}"
+                            Padding="16,44">
+                        <TextBlock Text="Chưa có giao dịch hiệu lực"
+                                   Style="{StaticResource MutedCaptionTextStyle}"
+                                   HorizontalAlignment="Center" />
+                    </Border>
+
+                    <Grid>
+                        <Grid.Style>
+                            <Style TargetType="Grid">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasNoPaymentDonut}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Grid.Style>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="156" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- VÒNG DONUT VECTOR -->
+                        <Grid Grid.Column="0" Width="156" Height="156" VerticalAlignment="Center">
+                            <Ellipse Width="116"
+                                     Height="116"
+                                     Stroke="#262421"
+                                     StrokeThickness="22"
+                                     HorizontalAlignment="Center"
+                                     VerticalAlignment="Center" />
+
+                            <ItemsControl ItemsSource="{Binding PaymentDonutSlices}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <Canvas Width="156" Height="156" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Path Data="{Binding ArcGeometry}"
+                                              Stroke="{Binding ColorHex}"
+                                              StrokeThickness="22"
+                                              ToolTip="{Binding ToolTipText}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding DonutCenterRevenueText}"
+                                           FontFamily="Segoe UI Variable Display, Segoe UI"
+                                           FontSize="16"
+                                           FontWeight="SemiBold"
+                                           Foreground="#EFE9DE"
+                                           Typography.NumeralAlignment="Tabular"
+                                           HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding DonutCenterOrdersText}"
+                                           FontSize="11"
+                                           Foreground="#948D82"
+                                           Typography.NumeralAlignment="Tabular"
+                                           HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- CHÚ GIẢI 4 PTTT -->
+                        <ItemsControl Grid.Column="2" ItemsSource="{Binding PaymentDonutSlices}" VerticalAlignment="Center">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,8" ToolTip="{Binding ToolTipText}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="8" Height="8" CornerRadius="4" Background="{Binding ColorHex}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding MethodLabel}" FontSize="11" FontWeight="Medium" Foreground="#EFE9DE" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <TextBlock FontSize="11" Foreground="#948D82" Typography.NumeralAlignment="Tabular" Margin="14,1,0,0">
+                                            <Run Text="{Binding ShareText, Mode=OneWay}" Foreground="#AAA398" />
+                                            <Run Text=" · " />
+                                            <Run Text="{Binding OrderCount, Mode=OneWay}" />
+                                            <Run Text=" đơn" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+
         <!-- DANH SÁCH HÓA ĐƠN -->
         <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16">
             <StackPanel>
@@ -256,26 +524,41 @@
                                 </TextBlock>
                             </StackPanel>
 
-                            <Border Grid.Column="2"
-                                    Style="{StaticResource BadgeBorderStyle}"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center">
-                                <TextBlock Text="{Binding SelectedOrder.StatusDisplay}" FontSize="12" FontWeight="Medium">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="#4CC38A" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding SelectedOrder.Status}" Value="PartiallyRefunded">
-                                                    <Setter Property="Foreground" Value="#E5A93C" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding SelectedOrder.Status}" Value="Cancelled">
-                                                    <Setter Property="Foreground" Value="#E5484D" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </Border>
+                            <StackPanel Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center">
+                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                        Height="28"
+                                        MinHeight="28"
+                                        Padding="10,0"
+                                        Margin="0,0,8,0"
+                                        Click="OnPrintSelectedOrderClick">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:SymbolIcon Symbol="Print24" FontSize="13" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="In lại hóa đơn" FontSize="11" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Border Style="{StaticResource BadgeBorderStyle}"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding SelectedOrder.StatusDisplay}" FontSize="12" FontWeight="Medium">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="#4CC38A" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding SelectedOrder.Status}" Value="PartiallyRefunded">
+                                                        <Setter Property="Foreground" Value="#E5A93C" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding SelectedOrder.Status}" Value="Cancelled">
+                                                        <Setter Property="Foreground" Value="#E5484D" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Border>
+                            </StackPanel>
                         </Grid>
 
                         <!-- Thông tin khách hàng, thu ngân, thời gian -->

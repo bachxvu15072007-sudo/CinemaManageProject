@@ -8,22 +8,24 @@ CINEVERSE CINEMA hỗ trợ trọn vòng đời vận hành rạp phim trên m�
 
 ![Màn hình bán vé tại quầy với dải poster phim, chọn suất và sơ đồ ghế](docs/screenshots/04-staff-pos.png)
 
-[Chức năng](#chức-năng) · [Cài đặt & Chạy ngay](#cài-đặt--chạy-ngay) · [Tài khoản mẫu](#tài-khoản-mẫu) · [Chạy thử](#chạy-thử) · [Cấu trúc dự án](#cấu-trúc-dự-án) · [Báo cáo kỹ thuật](REPORT.md)
+[Chức năng](#chức-năng) · [Cài đặt & Chạy ngay](#cài-đặt--chạy-ngay) · [Tài khoản mẫu](#tài-khoản-mẫu) · [Chạy thử](#chạy-thử) · [Cấu trúc dự án](#cấu-trúc-dự-án) · [Báo cáo kỹ thuật](REPORT.md) · [Hướng dẫn đóng góp](CONTRIBUTING.md)
 
 ---
 
 ## Chức năng
 
-Hệ thống gồm **15 màn hình** (2 cửa sổ khung và 13 màn hình nghiệp vụ), tự động phân tách không gian làm việc theo 3 vai trò (`Admin`, `Staff`, `Customer`):
+Hệ thống gồm **16 màn hình** (2 cửa sổ khung và 14 màn hình nghiệp vụ), tự động phân tách không gian làm việc theo 3 vai trò (`Admin`, `Staff`, `Customer`):
 
 | Phân hệ | Thao tác chính |
 | :--- | :--- |
 | **Tổng quan & Phim** *(Admin)* | Xem KPI doanh thu, tỷ lệ lấp đầy suất chiếu; quản lý phim, thể loại và ảnh poster |
-| **Phòng & Lịch chiếu** *(Admin)* | Quản lý 4 phòng chiếu (354 ghế), bật/tắt bảo trì ghế an toàn; lập lịch chiếu tự cộng 15 phút dọn phòng và chống trùng khung giờ |
-| **Doanh thu & Tài khoản** *(Admin)* | Tra cứu hóa đơn theo 5 bộ lọc, phân bổ doanh thu theo phim/PTTT; quản lý nhân sự, hội viên và bảo vệ tài khoản quản trị gốc |
-| **Bán vé tại quầy POS** *(Staff)* | Chọn phim, suất mở bán, nhiều ghế (Thường/VIP/Đôi), tra cứu hội viên theo SĐT, đổi điểm và tính tiền thối |
-| **Soát vé & Hội viên** *(Staff)* | Quét/nhập mã vé xác nhận check-in chống soát trùng; tra cứu, cập nhật và mở hội viên mới tại quầy |
-| **Tự đặt vé & Vé của tôi** *(Customer)* | Duyệt phim đang/sắp chiếu, tự đặt vé trực tuyến, xem cuống vé điện tử và hủy vé chưa chiếu có hoàn điểm theo tỷ lệ |
+| **Phòng & Lịch chiếu** *(Admin)* | Quản lý 4 phòng chiếu (354 ghế), tạm đóng/mở lại phòng & bảo trì ghế an toàn; lập lịch chiếu **Lưới tuần 7×4**, tùy chỉnh giá vé cơ bản, tự cộng 15 phút dọn phòng và chống trùng khung giờ |
+| **Doanh thu & Tài khoản** *(Admin)* | Tra cứu hóa đơn theo 5 bộ lọc, biểu đồ cột doanh thu theo ngày & Donut 4 PTTT, xuất báo cáo Excel 3 sheet (`.xlsx`), xem trước/in PDF; quản lý nhân sự, hội viên và bảo vệ quản trị gốc |
+| **Bán vé tại quầy POS** *(Staff)* | Chọn phim, suất mở bán, nhiều ghế (Thường/VIP/Đôi), tra cứu hội viên theo SĐT, đổi điểm, tính tiền thối và xem trước/in hóa đơn kèm cuống vé mã QR |
+| **Soát vé & Hội viên** *(Staff)* | Quét/nhập mã vé xác nhận check-in chống soát trùng, **đổi ghế cùng hạng**, **hủy vé tại quầy** (hỗ trợ cả khách vãng lai); tra cứu, cập nhật và mở hội viên mới |
+| **Tự đặt vé & Vé của tôi** *(Customer)* | Duyệt phim đang/sắp chiếu, thanh tiến trình hạng hội viên, tự đặt vé trực tuyến & **in vé QR / PDF ngay sau khi đặt**, xem cuống vé điện tử và hủy vé hoàn điểm theo tỷ lệ |
+| **Hồ sơ cá nhân & Mật khẩu** *(3 vai trò)* | Tự cập nhật thông tin cá nhân (đồng bộ `Users` ↔ `Customers`) và đổi mật khẩu bảo mật `PBKDF2-HMAC-SHA256` |
+| **Đăng nhập 2 cột & 4 mùa hoạt ảnh** *(Toàn app)* | Màn hình đăng nhập 2 cột điện ảnh có showcase 3 poster, hiện/ẩn mật khẩu, nút chọn nhanh 5 chủ đề (**Xuân hoa anh đào · Hạ nắng & sóng · Thu lá phong · Đông tuyết băng · Nguyên bản không trang trí**) |
 
 | Tổng quan Quản trị (Admin) | Tự đặt vé trực tuyến (Customer) |
 | :---: | :---: |
@@ -43,7 +45,8 @@ dotnet test CinemaManageProject.slnx
 dotnet run --project CinemaManageProject\CinemaManageProject.csproj
 ```
 
-- Lệnh `dotnet test` chạy trọn bộ **111 ca kiểm thử tự động (`xUnit`)** trên 10 lớp kiểm thử (xác thực, đặt vé chống trùng ghế, hủy vé hoàn điểm tỷ lệ, check-in, CRUD phim/phòng/suất/người dùng, phân quyền và rollback giao dịch) bằng bản sao `cinema.db` tự khôi phục sạch trước mỗi test.
+- Lệnh `dotnet test` chạy trọn bộ **140 ca kiểm thử tự động (`xUnit`)** trên 12 lớp kiểm thử (xác thực, đặt vé chống trùng ghế, hủy vé hoàn điểm tỷ lệ, check-in, đổi ghế/hủy vé tại quầy, hồ sơ & đổi mật khẩu, CRUD phim/phòng/suất/lưới tuần/người dùng, phân quyền, kiểm tra dữ liệu đầu vào, tái tạo DB từ tài nguyên nhúng, nạp poster nhúng, biểu đồ, xuất Excel, mã QR/in ấn, 5 giao diện và rollback giao dịch) bằng bản sao `cinema.db` tự khôi phục sạch trước mỗi test.
+- **Đóng gói bản tải ngay (Windows Portable, không cần cài .NET 10):** chạy `.\scripts\publish-release.cmd -Version 1.1.1` để tạo tệp `dist\CineverseCinema-win-x64-v1.1.1.zip` (hoặc tải trực tiếp từ mục **Releases** trên GitHub khi gắn tag `v*`). File `CinemaManageProject.exe` đã nhúng sẵn SQL & poster dự phòng và tự chuyển dữ liệu sang `%LocalAppData%\CineverseCinema\Database\cinema.db` nếu lỡ chạy lẻ trực tiếp trong file `.zip`.
 - Mở solution [CinemaManageProject.slnx](CinemaManageProject.slnx) trong Visual Studio hỗ trợ .NET 10 và nhấn **F5** nếu muốn chạy qua IDE.
 
 ---
@@ -83,33 +86,31 @@ Chi tiết từng tệp mã nguồn, 49 style Dark Theme **Warm Charcoal & Marqu
 | [CinemaManageProject/Helpers](CinemaManageProject/Helpers/) & [Models](CinemaManageProject/Models/) | Kết nối DB, băm mật khẩu `PBKDF2`, định dạng, nạp poster; 11 enum và 10 lớp thực thể |
 | [CinemaManageProject/Themes](CinemaManageProject/Themes/) & [Posters](CinemaManageProject/Posters/) | Hệ thống style tập trung `Controls.xaml` (`WPF-UI`) và 15 ảnh poster phim mẫu |
 | [CinemaManageProject/Database](CinemaManageProject/Database/) | Lược đồ 10 bảng `CinemaManageDB.sql`, dữ liệu mẫu `SeedData.sql` và tệp chạy `cinema.db` |
-| [CinemaManageProject.Tests](CinemaManageProject.Tests/) | Bộ 111 ca kiểm thử tự động `xUnit` trên 10 lớp kiểm thử |
+| [CinemaManageProject.Tests](CinemaManageProject.Tests/) | Bộ 140 ca kiểm thử tự động `xUnit` trên 12 lớp kiểm thử |
+| [scripts](scripts/) | Script dựng lại / làm mới `cinema.db` từ SQL nguồn không cần cài `sqlite3` |
 | [docs](docs/) | Sơ đồ luồng nghiệp vụ (`SO_DO_LUONG.md`/`.html`), sơ đồ Use Case, ERD và ảnh màn hình |
 
 ---
 
 ## Làm mới hoặc xóa dữ liệu mẫu
 
-Khi chạy ứng dụng, tệp [cinema.db](CinemaManageProject/Database/cinema.db) được sao chép sang thư mục thực thi `CinemaManageProject\bin\Debug\net10.0-windows\Database\cinema.db`.
+Khi chạy ứng dụng, tệp [cinema.db](CinemaManageProject/Database/cinema.db) được sao chép sang thư mục thực thi `CinemaManageProject\bin\Debug\net10.0-windows\Database\cinema.db`. Bạn có thể tái tạo trực tiếp từ [CinemaManageDB.sql](CinemaManageProject/Database/CinemaManageDB.sql) và [SeedData.sql](CinemaManageProject/Database/SeedData.sql) **mà không cần cài `sqlite3.exe`**:
 
 | Trường hợp | Thao tác |
 | :--- | :--- |
-| **Đưa dữ liệu thử nghiệm về trạng thái ban đầu** | Đóng ứng dụng, xóa bản sao runtime trong `bin\Debug\...\Database\cinema.db` rồi chạy lại `dotnet run` |
-| **Tạo CSDL trống chỉ có 10 bảng** | Đóng ứng dụng, xóa cả 2 tệp `cinema.db` rồi chạy `CinemaManageDB.sql` qua `sqlite3` |
-| **Nạp lại toàn bộ dữ liệu mẫu** | Chạy tiếp `SeedData.sql` vào tệp `cinema.db` trống vừa tạo |
+| **Đưa dữ liệu thử nghiệm về trạng thái ban đầu** | Đóng ứng dụng rồi chạy `.\scripts\rebuild-db.cmd -RuntimeOnly` |
+| **Dựng lại `cinema.db` kèm dữ liệu mẫu ngày hôm nay** | Đóng ứng dụng rồi chạy `.\scripts\rebuild-db.cmd` |
+| **Tạo CSDL trống chỉ có 10 bảng** | Đóng ứng dụng rồi chạy `.\scripts\rebuild-db.cmd -SchemaOnly` |
 
 ```powershell
-# 1. Làm mới nhanh dữ liệu demo ban đầu (đóng app trước)
-Remove-Item -Force CinemaManageProject\bin\Debug\net10.0-windows\Database\cinema.db
-dotnet run --project CinemaManageProject\CinemaManageProject.csproj
+# 1. Làm mới nhanh bản runtime trong bin/ (đóng app trước)
+.\scripts\rebuild-db.cmd -RuntimeOnly
 
-# 2. Tạo CSDL trống từ lược đồ (cần sqlite3 CLI)
-Remove-Item -Force CinemaManageProject\Database\cinema.db -ErrorAction SilentlyContinue
-Remove-Item -Force CinemaManageProject\bin\Debug\net10.0-windows\Database\cinema.db -ErrorAction SilentlyContinue
-Get-Content -Raw CinemaManageProject\Database\CinemaManageDB.sql | sqlite3 CinemaManageProject\Database\cinema.db
+# 2. Dựng lại cinema.db từ CinemaManageDB.sql + SeedData.sql (không cần sqlite3 CLI)
+.\scripts\rebuild-db.cmd
 
-# 3. (Tùy chọn) Nạp lại toàn bộ dữ liệu mẫu
-Get-Content -Raw CinemaManageProject\Database\SeedData.sql | sqlite3 CinemaManageProject\Database\cinema.db
+# 3. Tạo CSDL trống chỉ gồm 10 bảng lược đồ
+.\scripts\rebuild-db.cmd -SchemaOnly
 ```
 
 ---
@@ -121,4 +122,4 @@ Get-Content -Raw CinemaManageProject\Database\SeedData.sql | sqlite3 CinemaManag
 | **Không build được hoặc báo sai SDK / HĐH** | Kiểm tra máy đang dùng Windows 10/11 và đã cài **.NET 10 SDK** (`dotnet --version`). Ứng dụng dùng WPF (`net10.0-windows`), không chạy trên macOS/Linux. |
 | **Không xóa được `cinema.db` (file đang bị chiếm dụng)** | Đóng hoàn toàn cửa sổ CINEVERSE CINEMA (hoặc tiến trình `CinemaManageProject.exe` trong Task Manager) rồi xóa lại. |
 | **Muốn khôi phục lại ghế/vé/điểm sau khi thử nghiệm** | Chạy lệnh mục 1 ở phần *Làm mới hoặc xóa dữ liệu mẫu* ở trên — dữ liệu sẽ quay về đúng trạng thái gốc. |
-| **Báo không tìm thấy lệnh `sqlite3`** | Chỉ cần `sqlite3` CLI nếu muốn tự tạo DB trống; để chạy ứng dụng và chạy `dotnet test` thông thường **không cần cài `sqlite3`**. |
+| **Báo không tìm thấy lệnh `sqlite3` hoặc bị chặn PowerShell script** | Dùng `.\scripts\rebuild-db.cmd` (đã bọc sẵn `-ExecutionPolicy Bypass` và dùng trực tiếp `Microsoft.Data.Sqlite`), **không cần cài `sqlite3`**. |

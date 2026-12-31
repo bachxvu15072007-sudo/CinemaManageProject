@@ -61,6 +61,7 @@ public sealed record BookingCustomerSummary
     public string FullName { get; init; } = string.Empty;
     public string Phone { get; init; } = string.Empty;
     public string? Email { get; init; }
+    public string? DateOfBirthSql { get; init; }
     public int LoyaltyPoints { get; init; }
     public decimal TotalSpent { get; init; }
     public string Tier { get; init; } = nameof(CustomerTier.Member);
@@ -210,7 +211,7 @@ public static class BookingData
     public const int MaxSeatsPerOrder = 10;
 
     private const string CustomerSelectSql = """
-        SELECT CustomerId, UserId, FullName, Phone, Email, LoyaltyPoints, TotalSpent, Tier
+        SELECT CustomerId, UserId, FullName, Phone, Email, DateOfBirth AS DateOfBirthSql, LoyaltyPoints, TotalSpent, Tier
         FROM Customers
         """;
 
@@ -229,6 +230,7 @@ public static class BookingData
         public decimal BaseTicketPrice { get; init; }
         public decimal RoomSurcharge { get; init; }
         public string Status { get; init; } = string.Empty;
+        public string MovieStatus { get; init; } = string.Empty;
         public bool RoomIsActive { get; init; }
     }
 
@@ -301,6 +303,7 @@ public static class BookingData
             INNER JOIN Movies m ON m.MovieId = s.MovieId
             INNER JOIN Rooms r ON r.RoomId = s.RoomId
             WHERE s.Status = 'OpenForSale'
+              AND m.Status != 'Ended'
               AND r.IsActive = 1
               AND (@mid IS NULL OR s.MovieId = @mid)
             ORDER BY s.StartTime ASC, r.RoomId ASC;
@@ -470,8 +473,9 @@ public static class BookingData
             ShowtimeTxRow? showtime = conn.QueryFirstOrDefault<ShowtimeTxRow>(
                 """
                 SELECT s.ShowtimeId, s.RoomId, s.BaseTicketPrice, r.BasePriceSurcharge AS RoomSurcharge,
-                       s.Status, r.IsActive AS RoomIsActive
+                       s.Status, m.Status AS MovieStatus, r.IsActive AS RoomIsActive
                 FROM Showtimes s
+                INNER JOIN Movies m ON m.MovieId = s.MovieId
                 INNER JOIN Rooms r ON r.RoomId = s.RoomId
                 WHERE s.ShowtimeId = @sid
                 LIMIT 1;
@@ -482,6 +486,11 @@ public static class BookingData
             if (showtime is null)
             {
                 return Fail("Không tìm thấy suất chiếu đã chọn.");
+            }
+
+            if (showtime.MovieStatus == nameof(MovieStatus.Ended))
+            {
+                return Fail("Phim của suất chiếu này đã ngừng chiếu, không thể đặt vé.");
             }
 
             if (showtime.Status != nameof(ShowtimeStatus.OpenForSale) || !showtime.RoomIsActive)
@@ -789,6 +798,19 @@ public static class BookingData
     }
 
     public static CancelTicketResult CancelCustomerTicket(int ticketId, int customerId)
+        => CancelTicketCore(ticketId, requiredCustomerId: customerId, isStaffCounterCancel: false);
+
+    public static CancelTicketResult CancelTicketByStaff(int ticketId, int staffUserId)
+    {
+        if (staffUserId <= 0)
+        {
+            return CancelFail("Không xác định được tài khoản nhân viên thực hiện hủy vé.");
+        }
+
+        return CancelTicketCore(ticketId, requiredCustomerId: null, isStaffCounterCancel: true);
+    }
+
+    private static CancelTicketResult CancelTicketCore(int ticketId, int? requiredCustomerId, bool isStaffCounterCancel)
     {
         try
         {
@@ -815,9 +837,11 @@ public static class BookingData
                 new { tid = ticketId },
                 tx);
 
-            if (row is null || row.CustomerId != customerId)
+            if (row is null || (requiredCustomerId.HasValue && row.CustomerId != requiredCustomerId.Value))
             {
-                return CancelFail("Không tìm thấy vé thuộc tài khoản của bạn.");
+                return CancelFail(isStaffCounterCancel
+                    ? "Không tìm thấy vé cần hủy."
+                    : "Không tìm thấy vé thuộc tài khoản của bạn.");
             }
 
             if (row.TicketStatus != nameof(TicketStatus.Booked))
@@ -851,19 +875,22 @@ public static class BookingData
                 new { oid = row.OrderId },
                 tx);
 
-            CustomerTxRow? cust = conn.QueryFirstOrDefault<CustomerTxRow>(
-                "SELECT CustomerId, LoyaltyPoints, TotalSpent FROM Customers WHERE CustomerId = @cid LIMIT 1;",
-                new { cid = customerId },
-                tx);
+            CustomerTxRow? cust = row.CustomerId.HasValue
+                ? conn.QueryFirstOrDefault<CustomerTxRow>(
+                    "SELECT CustomerId, LoyaltyPoints, TotalSpent FROM Customers WHERE CustomerId = @cid LIMIT 1;",
+                    new { cid = row.CustomerId.Value },
+                    tx)
+                : null;
 
-            if (cust is null)
+            if (!isStaffCounterCancel && cust is null)
             {
                 return CancelFail("Không tìm thấy hồ sơ hội viên.", row.OrderStatus);
             }
 
             string newOrderStatus;
             decimal refundedAmount;
-            int nextPoints;
+            int nextPoints = 0;
+            string nextTier = nameof(CustomerTier.Member);
 
             if (remainingActiveCount == 0)
             {
@@ -881,8 +908,11 @@ public static class BookingData
                     new { oid = row.OrderId },
                     tx);
 
-                int earnedToRevert = CalculateEarnedPoints(row.OrderTotalAmount);
-                nextPoints = Math.Max(0, cust.LoyaltyPoints - earnedToRevert + row.OrderPointsUsed);
+                if (cust is not null)
+                {
+                    int earnedToRevert = CalculateEarnedPoints(row.OrderTotalAmount);
+                    nextPoints = Math.Max(0, cust.LoyaltyPoints - earnedToRevert + row.OrderPointsUsed);
+                }
             }
             else
             {
@@ -911,17 +941,23 @@ public static class BookingData
                     new { ptsUsed = remainingPointsUsed, disc = remainingDiscount, newTotal = newOrderTotal, oid = row.OrderId },
                     tx);
 
-                int earnedDelta = Math.Max(0, CalculateEarnedPoints(row.OrderTotalAmount) - CalculateEarnedPoints(newOrderTotal));
-                nextPoints = Math.Max(0, cust.LoyaltyPoints - earnedDelta + pointsToRefund);
+                if (cust is not null)
+                {
+                    int earnedDelta = Math.Max(0, CalculateEarnedPoints(row.OrderTotalAmount) - CalculateEarnedPoints(newOrderTotal));
+                    nextPoints = Math.Max(0, cust.LoyaltyPoints - earnedDelta + pointsToRefund);
+                }
             }
 
-            decimal nextSpent = Math.Max(0m, cust.TotalSpent - refundedAmount);
-            string nextTier = ComputeTier(nextSpent);
+            if (cust is not null)
+            {
+                decimal nextSpent = Math.Max(0m, cust.TotalSpent - refundedAmount);
+                nextTier = ComputeTier(nextSpent);
 
-            conn.Execute(
-                "UPDATE Customers SET LoyaltyPoints = @pts, TotalSpent = @spent, Tier = @tier WHERE CustomerId = @cid;",
-                new { pts = nextPoints, spent = nextSpent, tier = nextTier, cid = customerId },
-                tx);
+                conn.Execute(
+                    "UPDATE Customers SET LoyaltyPoints = @pts, TotalSpent = @spent, Tier = @tier WHERE CustomerId = @cid;",
+                    new { pts = nextPoints, spent = nextSpent, tier = nextTier, cid = cust.CustomerId },
+                    tx);
+            }
 
             tx.Commit();
             return new CancelTicketResult(true, newOrderStatus, refundedAmount, nextPoints, nextTier, null);
